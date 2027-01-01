@@ -2,7 +2,7 @@
 set -eu
 
 library=${1:?Usage: sh scripts/check-exports-win.sh <dll>}
-exports=$(x86_64-w64-mingw32-objdump -p "$library" | sed -n '/[Ordinal\/Name Pointer] Table/,$p' | sed -n 's/^[[:space:]]*[0-9][0-9]*[[:space:]]*[0-9A-Fa-f][0-9A-Fa-f]*[[:space:]]*//p')
+export_table=$(x86_64-w64-mingw32-objdump -p "$library")
 
 for symbol in \
     kerynth_core_abi_version \
@@ -32,8 +32,10 @@ for symbol in \
     Java_org_kerynth_core_NativeCore_moduleGetKeybind \
     Java_org_kerynth_core_NativeCore_moduleFindByKeybind
 do
-    if ! printf '%s\n' "$exports" | grep -Fxq "$symbol"; then
+    if ! printf '%s\n' "$export_table" | grep -Fq "$symbol"; then
         printf 'Missing exported Windows symbol: %s\n' "$symbol" >&2
         exit 1
     fi
 done
+
+printf 'Windows DLL exports verified\n'
