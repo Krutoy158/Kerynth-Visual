@@ -1,36 +1,37 @@
 # Roadmap
 
-This roadmap describes intended work, not existing capabilities. A milestone is complete only after its implementation and tests are merged.
+A milestone is complete only after its implementation and tests are merged.
 
 ## Milestone 0 — repository foundation
 
-- [x] Define project scope and current implementation status.
-- [x] Add an Assembly-first native-core API.
-- [x] Add an atomic 64-slot module-enabled state mask.
-- [x] Add a Linux x86-64 System V build.
+- [x] Define project scope and status.
+- [x] Add Assembly-first native core.
+- [x] Add atomic 64-slot module-state mask.
+- [x] Add Linux x86-64 System V build.
 - [x] Add native-core tests and CI.
-- [ ] Add release/versioning policy.
+- [x] Add JVM-to-Assembly JNI bridge with standalone Java tests.
 
 ## Milestone 1 — native core hardening
 
-- [x] Add ABI version checks and structured status returns for invalid module arguments.
-- [x] Add deterministic property-style tests for arithmetic edge cases.
-- [x] Add symbol/export inspection to CI.
+- [x] Add ABI version and status reporting for invalid module arguments.
+- [x] Add deterministic randomized arithmetic tests.
+- [x] Add exported-symbol inspection to CI.
+- [x] Verify JNI library loading and calls from Java 17.
 - [ ] Define full module ABI and ownership/lifetime rules.
 - [ ] Add reproducible build metadata.
 
-## Milestone 2 — JVM integration research
+## Milestone 2 — Minecraft integration
 
-- [ ] Compare a supported mod-loader bridge with a native JVMTI-agent approach.
-- [ ] Select the least fragile integration point for the intended Minecraft versions.
-- [ ] Document the exact Java/JVM requirements.
-- [ ] Build a minimal launch-and-load proof of concept before implementing visuals.
+- [ ] Select a supported mod loader and exact Minecraft version range.
+- [ ] Add a loader-facing entry point.
+- [ ] Load the native library through the supported client lifecycle.
+- [ ] Add clean startup/shutdown handling.
+- [ ] Verify the first in-game diagnostic callback.
 
 ## Milestone 3 — first in-game vertical slice
 
-- [ ] Load Kerynth in a supported Minecraft test environment.
 - [ ] Display one harmless diagnostic HUD element.
-- [ ] Add runtime enable/disable and clean shutdown.
+- [ ] Add runtime enable/disable through the native module-state API.
 - [ ] Add integration tests for the supported game version.
 
 ## Milestone 4 — user-facing client
@@ -48,11 +49,11 @@ This roadmap describes intended work, not existing capabilities. A milestone is 
 - [ ] macOS ARM64 and x86-64.
 - [ ] FreeBSD x86-64.
 - [ ] OpenBSD and NetBSD targets.
-- [ ] x86-32 and ARM32 feasibility checks against currently supported JVMs and Minecraft versions.
+- [ ] x86-32 and ARM32 feasibility checks against supported JVMs and Minecraft versions.
 
 ## Milestone 6 — packaging
 
-- [ ] Flatpak manifest after the client has a runnable entry point.
+- [ ] Flatpak manifest after a runnable client entry point exists.
 - [ ] Debian package.
 - [ ] RPM package.
 - [ ] Arch package/PKGBUILD.
