@@ -69,7 +69,7 @@ $(ASM_TEST_OBJECT): $(ASM_TEST_SOURCE) | $(LINUX_BUILD_DIR)
 	$(NASM) -f elf64 -o $@ $<
 
 $(ASM_TEST_BINARY): $(ASM_TEST_OBJECT) $(LINUX_LIBRARY)
-	$(CC) -no-pie -o $@ $(ASM_TEST_OBJECT) -L$(LINUX_BUILD_DIR) -lkerynth_core -Wl,-rpath,'$ORIGIN'
+	$(CC) -no-pie -o $@ $(ASM_TEST_OBJECT) -L$(LINUX_BUILD_DIR) -lkerynth_core -Wl,-rpath,'$$ORIGIN'
 
 $(WINDOWS_CORE_OBJECT): $(WINDOWS_CORE_SOURCE) | $(WINDOWS_BUILD_DIR)
 	$(NASM) -f win64 -o $@ $<
