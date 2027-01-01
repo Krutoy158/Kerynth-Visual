@@ -10,7 +10,11 @@ for symbol in \
     kerynth_core_add_u64 \
     kerynth_core_sub_u64 \
     kerynth_core_mul_u64 \
-    kerynth_core_compare_u64
+    kerynth_core_compare_u64 \
+    kerynth_core_module_set_enabled \
+    kerynth_core_module_get_enabled \
+    kerynth_core_module_get_enabled_mask \
+    kerynth_core_module_reset
 do
     if ! printf '%s\n' "$exports" | grep -Fxq "$symbol"; then
         printf 'Missing exported symbol: %s\n' "$symbol" >&2
