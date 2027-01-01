@@ -1,0 +1,14 @@
+/build/
+/dist/
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+*.a
+*.lib
+*.pdb
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db
