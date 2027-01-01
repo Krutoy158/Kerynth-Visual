@@ -7,7 +7,7 @@ Kerynth is an Assembly-first open-source project. Contributions should keep the 
 1. Read `README.md`, `docs/ARCHITECTURE.md`, and `ROADMAP.md`.
 2. Keep implementation claims aligned with what has actually been built and tested.
 3. Add or update tests for observable behavior.
-4. Run `make test` for the Linux x86-64 native core when the required tools are available.
+4. Run `make native-test` for the NASM-native test runner and `make test` for the complete native/JNI validation suite when the required tools are available.
 5. Do not add telemetry, hidden network behavior, anti-cheat bypasses, or paid-only functionality.
 
 ## Assembly conventions
