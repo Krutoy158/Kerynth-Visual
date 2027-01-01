@@ -106,6 +106,12 @@ test_arithmetic:
     cmp rax, 42
     jne .fail
 
+    mov rdi, -1
+    mov esi, 2
+    call kerynth_core_mul_u64
+    cmp rax, -2
+    jne .fail
+
     mov edi, 1
     mov esi, 2
     call kerynth_core_compare_u64
@@ -120,6 +126,18 @@ test_arithmetic:
 
     mov edi, 3
     mov esi, 2
+    call kerynth_core_compare_u64
+    cmp eax, 1
+    jne .fail
+
+    xor edi, edi
+    mov rsi, -1
+    call kerynth_core_compare_u64
+    cmp eax, -1
+    jne .fail
+
+    mov rdi, -1
+    xor esi, esi
     call kerynth_core_compare_u64
     cmp eax, 1
     jne .fail
@@ -203,6 +221,12 @@ test_keybinds:
     test eax, eax
     jnz .fail
 
+    mov edi, 2
+    mov esi, 87
+    call kerynth_core_module_set_keybind
+    test eax, eax
+    jnz .fail
+
     xor edi, edi
     call kerynth_core_module_get_keybind
     cmp eax, 87
@@ -213,6 +237,22 @@ test_keybinds:
     test eax, eax
     jnz .fail
 
+    xor edi, edi
+    xor esi, esi
+    call kerynth_core_module_set_keybind
+    test eax, eax
+    jnz .fail
+
+    mov edi, 87
+    call kerynth_core_module_find_keybind
+    cmp eax, 2
+    jne .fail
+
+    xor edi, edi
+    call kerynth_core_module_find_keybind
+    cmp eax, -1
+    jne .fail
+
     mov edi, 64
     mov esi, 1
     call kerynth_core_module_set_keybind
@@ -222,6 +262,16 @@ test_keybinds:
     xor edi, edi
     mov esi, 0x10000
     call kerynth_core_module_set_keybind
+    cmp eax, -1
+    jne .fail
+
+    mov edi, 64
+    call kerynth_core_module_get_keybind
+    cmp eax, -1
+    jne .fail
+
+    mov edi, 0x10000
+    call kerynth_core_module_find_keybind
     cmp eax, -1
     jne .fail
 
