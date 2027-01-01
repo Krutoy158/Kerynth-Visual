@@ -1,42 +1,59 @@
-# Native core ABI — Linux x86-64 System V
+# Native ABI — Linux x86-64 System V
 
-This document describes the first native ABI implementation. It does not define the future Windows, macOS, BSD, x86-32, or ARM interfaces.
+This document describes the implemented Linux x86-64 ABI. It does not define future Windows, macOS, BSD, x86-32, or ARM interfaces.
 
 ## Calling convention
 
-The implementation follows the System V AMD64 ABI:
+The core follows System V AMD64:
 
 | Purpose | Register |
 | --- | --- |
-| First integer/pointer argument | `RDI` |
-| Second integer/pointer argument | `RSI` |
-| Integer return value | `RAX` / `EAX` |
-| Caller-saved general registers | `RAX`, `RCX`, `RDX`, `RSI`, `RDI`, `R8`–`R11` |
-| Callee-saved general registers | `RBX`, `RBP`, `R12`–`R15` |
+| First integer/pointer argument | RDI |
+| Second integer/pointer argument | RSI |
+| Third integer/pointer argument | RDX |
+| Fourth integer/pointer argument | RCX |
+| Integer return value | RAX / EAX |
+| Caller-saved general registers | RAX, RCX, RDX, RSI, RDI, R8–R11 |
+| Callee-saved general registers | RBX, RBP, R12–R15 |
 
-All current functions use only caller-saved registers. They do not allocate memory, access system services, or modify the stack. The module-state functions operate on one aligned 64-bit word in the native library's BSS segment.
-
-## Exported functions
+## Core functions
 
 | Function | Inputs | Result |
 | --- | --- | --- |
-| `kerynth_core_abi_version` | None | `0x00010000` in `EAX` |
-| `kerynth_core_feature_flags` | None | Bits 0 and 1 set |
-| `kerynth_core_add_u64` | `RDI`, `RSI` | `(left + right) mod 2^64` in `RAX` |
-| `kerynth_core_sub_u64` | `RDI`, `RSI` | `(left - right) mod 2^64` in `RAX` |
-| `kerynth_core_mul_u64` | `RDI`, `RSI` | Low 64 bits of the unsigned product in `RAX` |
-| `kerynth_core_compare_u64` | `RDI`, `RSI` | `-1`, `0`, or `1` in `EAX`, using unsigned comparison |
-| `kerynth_core_module_set_enabled` | Module ID in `EDI`, enabled value in `ESI` | Status in `EAX`; atomically sets or clears one bit |
-| `kerynth_core_module_get_enabled` | Module ID in `EDI`, output pointer in `RSI` | Status in `EAX`; writes 0 or 1 to the output |
-| `kerynth_core_module_get_enabled_mask` | None | Current 64-bit mask in `RAX` |
-| `kerynth_core_module_reset` | None | Atomically clears the mask |
+| kerynth_core_abi_version | None | 0x00010000 |
+| kerynth_core_feature_flags | None | Bits 0 and 1 set |
+| kerynth_core_add_u64 | RDI, RSI | Low 64 bits of sum |
+| kerynth_core_sub_u64 | RDI, RSI | Difference modulo 2^64 |
+| kerynth_core_mul_u64 | RDI, RSI | Low 64 bits of product |
+| kerynth_core_compare_u64 | RDI, RSI | Unsigned comparison: -1, 0, 1 |
+| kerynth_core_module_set_enabled | ID in EDI, state in ESI | 0 success, -1 invalid ID |
+| kerynth_core_module_get_enabled | ID in EDI, output pointer in RSI | 0 success, -1 invalid input |
+| kerynth_core_module_get_enabled_mask | None | 64-bit state snapshot |
+| kerynth_core_module_reset | None | Atomically clears all slots |
 
-Module IDs are limited to 0–63. Any nonzero enabled value means enabled. Status values are `0` for success and `-1` for an invalid module ID or null output pointer.
+Module IDs are 0–63. Any nonzero enabled value means enabled. Set/clear use locked bit-test instructions; reset uses an atomic exchange. The module mask is a state primitive, not a plugin loader.
 
-Set/clear operations use locked bit-test instructions. Reset uses an atomic exchange. The full mask is read as one aligned 64-bit value. Individual reads are snapshots and may observe either side of a concurrent update.
+## JNI bridge
 
-The module mask is not a module registry: it does not load modules, allocate module records, call lifecycle functions, or interact with Minecraft.
+JNI static native functions receive JNIEnv* in RDI, jclass in RSI, then their Java arguments in the next ABI argument registers.
+
+The implemented adapter exposes the following Java methods:
+
+| Java method | Arguments after JNIEnv* and jclass | Return |
+| --- | --- | --- |
+| abiVersion() | None | int |
+| featureFlags() | None | int |
+| addU64(long, long) | RDX, RCX | long |
+| subU64(long, long) | RDX, RCX | long |
+| mulU64(long, long) | RDX, RCX | long |
+| compareU64(long, long) | RDX, RCX | int |
+| moduleSetEnabled(int, boolean) | EDX, ECX | int |
+| moduleIsEnabled(int) | EDX | boolean |
+| moduleEnabledMask() | None | long |
+| resetModules() | None | void |
+
+The Java facade and Assembly JNI shims are integration infrastructure. They do not yet provide a Minecraft mod-loader entry point or game callbacks.
 
 ## Compatibility
 
-The ABI version is independent of the product version. Changes that break function signatures, register contracts, or semantics require an ABI version change. New optional functions or feature groups must be discoverable through the feature flags or a future capability-query API.
+The ABI version is independent of the product version. Changes breaking function signatures, register contracts, or semantics require an ABI version change. Optional functions and feature groups must be discoverable through feature flags or a future capability-query API.
