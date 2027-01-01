@@ -17,6 +17,7 @@ import org.kerynth.core.NativeCore;
 import org.kerynth.fabric.gui.ClickGuiScreen;
 import org.kerynth.fabric.module.ModuleManager;
 import org.kerynth.fabric.modules.StatusHudModule;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -59,7 +60,7 @@ public final class KerynthClient implements ClientModInitializer {
                 new KeyMapping(
                         "key.kerynth.open_clickgui",
                         InputConstants.Type.KEYSYM,
-                        InputConstants.KEY_RIGHT_SHIFT,
+                        GLFW.GLFW_KEY_RIGHT_SHIFT,
                         category
                 )
         );
