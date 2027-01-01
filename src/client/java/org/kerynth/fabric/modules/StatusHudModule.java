@@ -1,5 +1,6 @@
 package org.kerynth.fabric.modules;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,6 +17,16 @@ public final class StatusHudModule implements KerynthModule {
     @Override
     public String name() {
         return "Native Status HUD";
+    }
+
+    @Override
+    public boolean defaultEnabled() {
+        return true;
+    }
+
+    @Override
+    public int defaultKeybind() {
+        return InputConstants.KEY_J;
     }
 
     @Override
