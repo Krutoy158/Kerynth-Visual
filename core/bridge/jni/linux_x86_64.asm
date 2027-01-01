@@ -13,6 +13,9 @@ global Java_org_kerynth_core_NativeCore_moduleSetEnabled
 global Java_org_kerynth_core_NativeCore_moduleIsEnabled
 global Java_org_kerynth_core_NativeCore_moduleEnabledMask
 global Java_org_kerynth_core_NativeCore_resetModules
+global Java_org_kerynth_core_NativeCore_moduleSetKeybind
+global Java_org_kerynth_core_NativeCore_moduleGetKeybind
+global Java_org_kerynth_core_NativeCore_moduleFindByKeybind
 
 extern kerynth_core_abi_version
 extern kerynth_core_feature_flags
@@ -23,6 +26,9 @@ extern kerynth_core_compare_u64
 extern kerynth_core_module_set_enabled
 extern kerynth_core_module_get_enabled_mask
 extern kerynth_core_module_reset
+extern kerynth_core_module_set_keybind
+extern kerynth_core_module_get_keybind
+extern kerynth_core_module_find_keybind
 
 Java_org_kerynth_core_NativeCore_abiVersion:
     jmp kerynth_core_abi_version wrt ..plt
@@ -77,3 +83,16 @@ Java_org_kerynth_core_NativeCore_moduleEnabledMask:
 
 Java_org_kerynth_core_NativeCore_resetModules:
     jmp kerynth_core_module_reset wrt ..plt
+
+Java_org_kerynth_core_NativeCore_moduleSetKeybind:
+    mov edi, edx
+    mov esi, ecx
+    jmp kerynth_core_module_set_keybind wrt ..plt
+
+Java_org_kerynth_core_NativeCore_moduleGetKeybind:
+    mov edi, edx
+    jmp kerynth_core_module_get_keybind wrt ..plt
+
+Java_org_kerynth_core_NativeCore_moduleFindByKeybind:
+    mov edi, edx
+    jmp kerynth_core_module_find_keybind wrt ..plt
