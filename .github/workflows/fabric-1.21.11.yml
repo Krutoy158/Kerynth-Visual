@@ -29,10 +29,15 @@ jobs:
       - name: Install native build tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes nasm binutils make
+          sudo apt-get install --yes nasm binutils binutils-mingw-w64-x86-64 make
 
-      - name: Build Fabric mod and package native core
+      - name: Build Fabric mod and package Linux/Windows native cores
         run: gradle build
+
+      - name: Inspect packaged native libraries
+        run: |
+          jar tf build/libs/*.jar | grep 'native/linux-x86_64/libkerynth_core.so'
+          jar tf build/libs/*.jar | grep 'native/windows-x86_64/kerynth_core.dll'
 
       - name: Upload mod artifact
         uses: actions/upload-artifact@v4
