@@ -9,6 +9,14 @@ public interface KerynthModule {
 
     String name();
 
+    default boolean defaultEnabled() {
+        return false;
+    }
+
+    default int defaultKeybind() {
+        return 0;
+    }
+
     default void onInitialize() {
     }
 
