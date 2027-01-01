@@ -10,11 +10,11 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 
 | Area | State |
 | --- | --- |
-| x86-64 System V assembly core | Arithmetic and atomic 64-slot module-state API |
+| x86-64 System V assembly core | Arithmetic, atomic module-state mask, and module keybind storage |
 | Linux x86-64 shared library | Build target implemented |
 | Java-to-Assembly JNI bridge | Implemented and CI-tested |
-| Native core tests | Python ctypes tests with deterministic randomized coverage |
-| JNI integration tests | Java 17 smoke tests, including concurrent module-state updates |
+| Native core tests | Python ctypes tests with deterministic randomized and concurrency coverage |
+| JNI integration tests | Java 17 smoke tests, including concurrent module-state and keybind updates |
 | Continuous integration | Linux x86-64 build, native tests, Java tests, symbol inspection |
 | Minecraft mod-loader integration | Not implemented |
 | HUD, visual modules, ClickGUI | Not implemented |
@@ -49,15 +49,19 @@ The native core and JNI entry points are written in NASM syntax. The Java class 
 
 ## Native core API
 
-The current native ABI provides deterministic unsigned 64-bit arithmetic and an atomic module-enabled state mask:
+The current native ABI provides:
 
 - ABI version and feature flags.
 - Unsigned 64-bit addition, subtraction, multiplication, and comparison.
 - Atomic enable/disable of 64 module slots.
 - Individual module-state reads and a complete 64-bit state snapshot.
-- Atomic reset of all module slots.
+- Atomic reset of all module enabled states.
+- Atomic assignment of one 16-bit logical key code to each module slot.
+- Keybind lookup; if multiple modules share a key code, the lowest module ID is returned.
 
-The module mask is a state primitive, not a module loader or registry. It does not load code, call lifecycle hooks, or interact with Minecraft.
+Logical key codes are platform-neutral values supplied by a future input adapter. Zero means unbound. The core does not yet map physical keyboard events or dispatch module actions.
+
+The module state and keybind tables are primitives, not a module loader or registry. They do not load code, call lifecycle hooks, or interact with Minecraft.
 
 ## JVM bridge
 
