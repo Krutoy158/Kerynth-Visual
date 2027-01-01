@@ -32,13 +32,13 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Add a key mapping to toggle the diagnostic HUD module state.
 - [ ] Verify packaged Linux and Windows JARs in real Minecraft installations.
 - [ ] Connect configurable Fabric key mappings to the native logical keybind table.
-- [ ] Add clean startup/shutdown handling.
+- [x] Add clean startup/shutdown handling.
 
 ## Milestone 3 — first in-game vertical slice
 
 - [x] Compile the Fabric mod for Minecraft 1.21.11 / Java 21 in CI.
 - [ ] Verify the diagnostic HUD in a real Minecraft client.
-- [ ] Add runtime module lifecycle callbacks.
+- [x] Add runtime module lifecycle callbacks.
 
 ## Milestone 4 — user-facing client
 
