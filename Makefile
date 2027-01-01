@@ -1,6 +1,7 @@
 NASM ?= nasm
 LD ?= ld
 MINGW_LD ?= x86_64-w64-mingw32-ld
+MINGW_OBJDUMP ?= x86_64-w64-mingw32-objdump
 PYTHON ?= python3
 JAVAC ?= javac
 JAVA ?= java
@@ -81,7 +82,7 @@ check-exports: $(LINUX_LIBRARY)
 	sh scripts/check-exports.sh $(LINUX_LIBRARY)
 
 check-windows: $(WINDOWS_LIBRARY)
-	sh scripts/check-exports-win.sh $(WINDOWS_LIBRARY)
+	sh scripts/check-exports-win.sh $(WINDOWS_LIBRARY) $(MINGW_OBJDUMP)
 
 test: native-test java-test check-exports
 
