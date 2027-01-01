@@ -13,7 +13,7 @@ public final class NativeCoreSmokeTest {
 
     private static void testArithmetic() {
         require(NativeCore.abiVersion() == NativeCore.ABI_VERSION, "ABI version");
-        require(NativeCore.featureFlags() == (NativeCore.FEATURE_INTEGER64 | NativeCore.FEATURE_MODULE_MASK), "feature flags");
+        require(NativeCore.featureFlags() == 7, "feature flags");
         require(NativeCore.addU64(2L, 3L) == 5L, "addition");
         require(NativeCore.addU64(-1L, 1L) == 0L, "addition wraparound");
         require(NativeCore.subU64(7L, 2L) == 5L, "subtraction");
@@ -77,9 +77,45 @@ public final class NativeCoreSmokeTest {
         NativeCore.resetModules();
     }
 
+    private static void testKeybinds() throws InterruptedException {
+        for (int id = 0; id < NativeCore.MAX_MODULES; id++) {
+            require(NativeCore.moduleSetKeybind(id, NativeCore.KEY_UNBOUND) == 0, "clear keybind");
+        }
+        require(NativeCore.moduleSetKeybind(0, 87) == 0, "set W key");
+        require(NativeCore.moduleSetKeybind(1, 88) == 0, "set X key");
+        require(NativeCore.moduleGetKeybind(0) == 87, "get W key");
+        require(NativeCore.moduleFindByKeybind(87) == 0, "find W key");
+        require(NativeCore.moduleFindByKeybind(88) == 1, "find X key");
+        require(NativeCore.moduleSetKeybind(2, 87) == 0, "duplicate key binding");
+        require(NativeCore.moduleFindByKeybind(87) == 0, "lowest duplicate ID wins");
+        require(NativeCore.moduleSetKeybind(0, NativeCore.KEY_UNBOUND) == 0, "unbind W key");
+        require(NativeCore.moduleFindByKeybind(87) == 2, "find remaining duplicate");
+        require(NativeCore.moduleFindByKeybind(0) == -1, "unbound key lookup");
+        require(NativeCore.moduleSetKeybind(64, 1) == -1, "invalid module ID");
+        require(NativeCore.moduleSetKeybind(0, 65536) == -1, "invalid keycode");
+        require(NativeCore.moduleGetKeybind(64) == -1, "invalid module lookup");
+
+        List<Thread> workers = new ArrayList<>();
+        for (int moduleId = 0; moduleId < NativeCore.MAX_MODULES; moduleId++) {
+            final int id = moduleId;
+            workers.add(new Thread(() -> require(NativeCore.moduleSetKeybind(id, 0x100 + id) == 0, "concurrent keybind write")));
+        }
+        for (Thread worker : workers) {
+            worker.start();
+        }
+        for (Thread worker : workers) {
+            worker.join();
+        }
+        for (int moduleId = 0; moduleId < NativeCore.MAX_MODULES; moduleId++) {
+            require(NativeCore.moduleGetKeybind(moduleId) == 0x100 + moduleId, "concurrent keybind value");
+            require(NativeCore.moduleFindByKeybind(0x100 + moduleId) == moduleId, "concurrent keybind lookup");
+        }
+    }
+
     public static void main(String[] args) throws InterruptedException {
         testArithmetic();
         testModuleMask();
+        testKeybinds();
         System.out.println("Kerynth JNI bridge tests passed");
     }
 }
