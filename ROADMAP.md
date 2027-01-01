@@ -6,6 +6,7 @@ This roadmap describes intended work, not existing capabilities. A milestone is 
 
 - [x] Define project scope and current implementation status.
 - [x] Add an Assembly-first native-core API.
+- [x] Add an atomic 64-slot module-enabled state mask.
 - [x] Add a Linux x86-64 System V build.
 - [x] Add native-core tests and CI.
 - [ ] Add release/versioning policy.
