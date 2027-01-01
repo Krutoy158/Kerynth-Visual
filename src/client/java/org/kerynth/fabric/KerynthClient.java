@@ -84,10 +84,11 @@ public final class KerynthClient implements ClientModInitializer {
 
     private static void onClientTick(Minecraft client) {
         int keycode = toggleStatusHud.getKey().getValue();
-        if (keycode >= NativeCore.KEY_UNBOUND && keycode <= NativeCore.MAX_KEYCODE) {
-            if (moduleManager.getKeybind(StatusHudModule.ID) != keycode) {
-                moduleManager.setKeybind(StatusHudModule.ID, keycode);
-            }
+        if (keycode < 0 || keycode > NativeCore.MAX_KEYCODE) {
+            keycode = NativeCore.KEY_UNBOUND;
+        }
+        if (moduleManager.getKeybind(StatusHudModule.ID) != keycode) {
+            moduleManager.setKeybind(StatusHudModule.ID, keycode);
         }
 
         while (toggleStatusHud.consumeClick()) {
