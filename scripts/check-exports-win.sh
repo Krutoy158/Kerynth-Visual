@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-library=${1:?Usage: sh scripts/check-exports-win.sh <dll>}
-export_table=$(x86_64-w64-mingw32-objdump -p "$library")
+library=${1:?Usage: sh scripts/check-exports-win.sh <dll> [objdump]}
+objdump_tool=${2:-x86_64-w64-mingw32-objdump}
+export_table=$("$objdump_tool" -p "$library")
 
 for symbol in \
     kerynth_core_abi_version \
