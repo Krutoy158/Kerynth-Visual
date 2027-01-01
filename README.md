@@ -26,10 +26,12 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 
 ## Build the Linux native core
 
-Requirements: NASM, GNU binutils, Make, Python 3.9+, and JDK 17+. The primary native API test runner is written in NASM; Python remains as an independent cross-check harness.
+Requirements: NASM, GNU binutils, a C compiler/linker, Make, Python 3.9+, and JDK 17+. The primary native API test runner is written in NASM; Python remains as an independent cross-check harness.
 
 ```sh
 make
+make native-test
+make python-test
 make test
 make check-exports
 ```
