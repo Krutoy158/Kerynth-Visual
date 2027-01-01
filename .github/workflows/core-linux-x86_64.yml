@@ -1,0 +1,31 @@
+name: Linux x86-64 native core
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes nasm binutils make python3
+
+      - name: Build
+        run: make
+
+      - name: Test
+        run: make test
+
+      - name: Inspect exported symbols
+        run: |
+          readelf --dyn-syms --wide build/linux-x86_64/libkerynth_core.so
