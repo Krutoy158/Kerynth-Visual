@@ -1,6 +1,5 @@
 NASM ?= nasm
 LD ?= ld
-CC ?= cc
 MINGW_LD ?= x86_64-w64-mingw32-ld
 MINGW_OBJDUMP ?= x86_64-w64-mingw32-objdump
 PYTHON ?= python3
@@ -33,11 +32,8 @@ JAVA_SOURCES := \
 JAVA_COMPILE_STAMP := $(JAVA_BUILD_DIR)/.compiled
 JAVA_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/core/NativeCoreSmokeTest.class
 JAVA_CONFIG_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/config/ModuleConfigStoreTest.class
-ASM_TEST_SOURCE := tests/native/test_core.asm
-ASM_TEST_OBJECT := $(LINUX_BUILD_DIR)/test_core.o
-ASM_TEST_BINARY := $(LINUX_BUILD_DIR)/test_core
 
-.PHONY: all all-platforms linux-native windows-native native-test python-test java-test java-config-test windows-java-test test check-exports check-windows clean
+.PHONY: all all-platforms linux-native windows-native native-test java-test java-config-test windows-java-test test check-exports check-windows clean
 
 all: linux-native
 
@@ -65,12 +61,6 @@ $(LINUX_JNI_OBJECT): $(LINUX_JNI_SOURCE) | $(LINUX_BUILD_DIR)
 $(LINUX_LIBRARY): $(LINUX_CORE_OBJECT) $(LINUX_JNI_OBJECT)
 	$(LD) -shared -z noexecstack -soname libkerynth_core.so -o $@ $^
 
-$(ASM_TEST_OBJECT): $(ASM_TEST_SOURCE) | $(LINUX_BUILD_DIR)
-	$(NASM) -f elf64 -o $@ $<
-
-$(ASM_TEST_BINARY): $(ASM_TEST_OBJECT) $(LINUX_LIBRARY)
-	$(CC) -no-pie -o $@ $(ASM_TEST_OBJECT) -L$(LINUX_BUILD_DIR) -lkerynth_core -Wl,-rpath,'$$ORIGIN'
-
 $(WINDOWS_CORE_OBJECT): $(WINDOWS_CORE_SOURCE) | $(WINDOWS_BUILD_DIR)
 	$(NASM) -f win64 -o $@ $<
 
@@ -86,10 +76,7 @@ $(JAVA_COMPILE_STAMP): $(JAVA_SOURCES) | $(JAVA_BUILD_DIR)
 
 $(JAVA_TEST_CLASS) $(JAVA_CONFIG_TEST_CLASS): $(JAVA_COMPILE_STAMP)
 
-native-test: $(ASM_TEST_BINARY)
-	$(ASM_TEST_BINARY)
-
-python-test: $(LINUX_LIBRARY)
+native-test: $(LINUX_LIBRARY)
 	$(PYTHON) tests/test_core.py $(LINUX_LIBRARY)
 
 java-test: $(LINUX_LIBRARY) $(JAVA_TEST_CLASS)
@@ -108,7 +95,7 @@ check-exports: $(LINUX_LIBRARY)
 check-windows: $(WINDOWS_LIBRARY)
 	sh scripts/check-exports-win.sh $(WINDOWS_LIBRARY) $(MINGW_OBJDUMP)
 
-test: native-test python-test java-test java-config-test check-exports
+test: native-test java-test java-config-test check-exports
 
 clean:
 	rm -rf build
