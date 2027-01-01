@@ -33,15 +33,15 @@ jobs:
 
       - name: Build Windows x86-64 DLL
         shell: msys2 {0}
-        run: make windows-native
+        run: make MINGW_LD=ld windows-native
 
       - name: Verify exported symbols
         shell: msys2 {0}
-        run: make check-windows
+        run: make MINGW_OBJDUMP=objdump check-windows
 
       - name: Run Java JNI tests on Windows
         shell: msys2 {0}
-        run: make windows-java-test
+        run: make MINGW_LD=ld windows-java-test
 
       - name: Upload native DLL
         uses: actions/upload-artifact@v4
