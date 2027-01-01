@@ -13,13 +13,16 @@ global kerynth_core_module_set_enabled
 global kerynth_core_module_get_enabled
 global kerynth_core_module_get_enabled_mask
 global kerynth_core_module_reset
+global kerynth_core_module_set_keybind
+global kerynth_core_module_get_keybind
+global kerynth_core_module_find_keybind
 
 kerynth_core_abi_version:
     mov eax, 0x00010000
     ret
 
 kerynth_core_feature_flags:
-    mov eax, 0x00000003
+    mov eax, 0x00000007
     ret
 
 kerynth_core_add_u64:
@@ -96,6 +99,58 @@ kerynth_core_module_reset:
     xchg qword [rel module_mask], rax
     ret
 
+kerynth_core_module_set_keybind:
+    cmp edi, 63
+    ja .keybind_set_invalid
+    cmp esi, 0xffff
+    ja .keybind_set_invalid
+    lea rdx, [rel module_keybinds]
+    mov ecx, esi
+    xchg dword [rdx+rdi*4], ecx
+    xor eax, eax
+    ret
+
+.keybind_set_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_module_get_keybind:
+    cmp edi, 63
+    ja .keybind_get_invalid
+    lea rdx, [rel module_keybinds]
+    mov eax, dword [rdx+rdi*4]
+    ret
+
+.keybind_get_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_module_find_keybind:
+    test edi, edi
+    jz .keybind_find_invalid
+    cmp edi, 0xffff
+    ja .keybind_find_invalid
+    mov ecx, edi
+    lea rdx, [rel module_keybinds]
+    xor eax, eax
+
+.keybind_find_loop:
+    cmp eax, 64
+    jae .keybind_find_invalid
+    cmp dword [rdx+rax*4], ecx
+    je .keybind_find_done
+    inc eax
+    jmp .keybind_find_loop
+
+.keybind_find_done:
+    ret
+
+.keybind_find_invalid:
+    mov eax, -1
+    ret
+
 section .bss align=8
 module_mask:
     resq 1
+module_keybinds:
+    resd 64
