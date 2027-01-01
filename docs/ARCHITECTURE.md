@@ -16,7 +16,7 @@ An x86-64 build for Linux is not automatically a Windows x86-64 build. The calli
 
 The first implementation targets Linux x86-64 using the System V AMD64 calling convention and ELF shared objects. Function arguments are passed in the standard integer argument registers and integer results are returned in `RAX`/`EAX` as appropriate.
 
-The public declarations are in `core/include/kerynth_core.h`. The implementation is in `core/arch/x86_64/sysv/core.asm`.
+The public declarations are in `core/include/kerynth_core.h`. The implementation is in `core/arch/x86_64/sysv/core.asm`. In addition to arithmetic primitives, the initial core provides an atomic 64-bit module-enabled mask. Module IDs are slots from 0 through 63; this mask is not yet a module registry and does not load or execute module code.
 
 ## Why the JVM bridge is a separate milestone
 
