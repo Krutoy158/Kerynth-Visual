@@ -36,6 +36,27 @@ public final class ModuleConfigStore {
         properties.setProperty(enabledKey(moduleId), Boolean.toString(enabled));
     }
 
+    public int getKeybind(int moduleId, int defaultValue) {
+        validateModuleId(moduleId);
+        validateKeybind(defaultValue);
+        String value = properties.getProperty(keybindKey(moduleId));
+        if (value == null) {
+            return defaultValue;
+        }
+        try {
+            int keybind = Integer.parseInt(value);
+            return keybind >= 0 && keybind <= 0xffff ? keybind : defaultValue;
+        } catch (NumberFormatException exception) {
+            return defaultValue;
+        }
+    }
+
+    public void setKeybind(int moduleId, int keybind) {
+        validateModuleId(moduleId);
+        validateKeybind(keybind);
+        properties.setProperty(keybindKey(moduleId), Integer.toString(keybind));
+    }
+
     public void save() throws IOException {
         Path parent = file.getParent();
         Files.createDirectories(parent);
@@ -75,9 +96,19 @@ public final class ModuleConfigStore {
         return "module." + moduleId + ".enabled";
     }
 
+    private static String keybindKey(int moduleId) {
+        return "module." + moduleId + ".keybind";
+    }
+
     private static void validateModuleId(int moduleId) {
         if (moduleId < 0 || moduleId >= 64) {
             throw new IllegalArgumentException("Module ID must be between 0 and 63");
+        }
+    }
+
+    private static void validateKeybind(int keybind) {
+        if (keybind < 0 || keybind > 0xffff) {
+            throw new IllegalArgumentException("Key code must be between 0 and 65535");
         }
     }
 }
