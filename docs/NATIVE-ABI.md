@@ -21,7 +21,7 @@ The core follows System V AMD64:
 | Function | Inputs | Result |
 | --- | --- | --- |
 | kerynth_core_abi_version | None | 0x00010000 |
-| kerynth_core_feature_flags | None | Bits 0 and 1 set |
+| kerynth_core_feature_flags | None | Bits 0–2 set |
 | kerynth_core_add_u64 | RDI, RSI | Low 64 bits of sum |
 | kerynth_core_sub_u64 | RDI, RSI | Difference modulo 2^64 |
 | kerynth_core_mul_u64 | RDI, RSI | Low 64 bits of product |
@@ -30,8 +30,11 @@ The core follows System V AMD64:
 | kerynth_core_module_get_enabled | ID in EDI, output pointer in RSI | 0 success, -1 invalid input |
 | kerynth_core_module_get_enabled_mask | None | 64-bit state snapshot |
 | kerynth_core_module_reset | None | Atomically clears all slots |
+| kerynth_core_module_set_keybind | ID in EDI, key code in ESI | 0 success, -1 invalid ID or key code |
+| kerynth_core_module_get_keybind | ID in EDI | Key code, or -1 for invalid ID |
+| kerynth_core_module_find_keybind | Key code in EDI | Lowest matching module ID, or -1 |
 
-Module IDs are 0–63. Any nonzero enabled value means enabled. Set/clear use locked bit-test instructions; reset uses an atomic exchange. The module mask is a state primitive, not a plugin loader.
+Module IDs are 0–63. Any nonzero enabled value means enabled. Logical key codes are opaque 16-bit values; zero is reserved for unbound. Duplicate key codes are allowed and lookup returns the lowest module ID. Keybind writes use aligned atomic 32-bit exchanges.
 
 ## JNI bridge
 
@@ -51,6 +54,9 @@ The implemented adapter exposes the following Java methods:
 | moduleIsEnabled(int) | EDX | boolean |
 | moduleEnabledMask() | None | long |
 | resetModules() | None | void |
+| moduleSetKeybind(int, int) | EDX, ECX | int |
+| moduleGetKeybind(int) | EDX | int |
+| moduleFindByKeybind(int) | EDX | int |
 
 The Java facade and Assembly JNI shims are integration infrastructure. They do not yet provide a Minecraft mod-loader entry point or game callbacks.
 
