@@ -11,9 +11,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
 public final class NativeLibraryBootstrap {
-    private static final String RESOURCE_PATH = "/native/linux-x86_64/libkerynth_core.so";
-    private static final String LIBRARY_NAME = "libkerynth_core.so";
-
     private NativeLibraryBootstrap() {
     }
 
@@ -21,32 +18,44 @@ public final class NativeLibraryBootstrap {
         String operatingSystem = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         String architecture = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
 
-        if (!operatingSystem.contains("linux")) {
-            throw new UnsupportedOperationException("Kerynth native runtime is not available for this operating system yet");
-        }
-
         if (!architecture.equals("amd64") && !architecture.equals("x86_64")) {
             throw new UnsupportedOperationException("Kerynth native runtime is not available for this CPU architecture yet");
+        }
+
+        String platform;
+        String resourcePath;
+        String libraryName;
+
+        if (operatingSystem.contains("linux")) {
+            platform = "linux-x86_64";
+            resourcePath = "/native/linux-x86_64/libkerynth_core.so";
+            libraryName = "libkerynth_core.so";
+        } else if (operatingSystem.contains("windows")) {
+            platform = "windows-x86_64";
+            resourcePath = "/native/windows-x86_64/kerynth_core.dll";
+            libraryName = "kerynth_core.dll";
+        } else {
+            throw new UnsupportedOperationException("Kerynth native runtime is not available for this operating system yet");
         }
 
         Path nativeDirectory = FabricLoader.getInstance()
                 .getGameDir()
                 .resolve("kerynth")
                 .resolve("native")
-                .resolve("linux-x86_64")
+                .resolve(platform)
                 .toAbsolutePath()
                 .normalize();
 
-        Path target = nativeDirectory.resolve(LIBRARY_NAME);
+        Path target = nativeDirectory.resolve(libraryName);
         Path temporary = null;
 
         try {
             Files.createDirectories(nativeDirectory);
             temporary = Files.createTempFile(nativeDirectory, "kerynth-core-", ".tmp");
 
-            try (InputStream input = NativeLibraryBootstrap.class.getResourceAsStream(RESOURCE_PATH)) {
+            try (InputStream input = NativeLibraryBootstrap.class.getResourceAsStream(resourcePath)) {
                 if (input == null) {
-                    throw new IOException("Native library resource is missing: " + RESOURCE_PATH);
+                    throw new IOException("Native library resource is missing: " + resourcePath);
                 }
                 Files.copy(input, temporary, StandardCopyOption.REPLACE_EXISTING);
             }
