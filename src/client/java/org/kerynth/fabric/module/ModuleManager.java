@@ -194,11 +194,11 @@ public final class ModuleManager {
 
         for (KerynthModule module : List.copyOf(modules.values())) {
             if (NativeCore.moduleIsEnabled(module.id())) {
+                NativeCore.moduleSetEnabled(module.id(), false);
                 try {
-                    setEnabled(module.id(), false);
+                    module.onDisable();
                 } catch (RuntimeException | Error exception) {
                     LOGGER.error("Module {} failed during disable", module.name(), exception);
-                    NativeCore.moduleSetEnabled(module.id(), false);
                 }
             }
 
