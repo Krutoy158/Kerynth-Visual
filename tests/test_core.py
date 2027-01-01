@@ -2,9 +2,11 @@ import ctypes
 import pathlib
 import random
 import sys
+import threading
 
 
 MASK64 = (1 << 64) - 1
+MODULE_COUNT = 64
 
 
 def load_library(path: pathlib.Path) -> ctypes.CDLL:
@@ -21,17 +23,18 @@ def load_library(path: pathlib.Path) -> ctypes.CDLL:
     library.kerynth_core_mul_u64.restype = ctypes.c_uint64
     library.kerynth_core_compare_u64.argtypes = (ctypes.c_uint64, ctypes.c_uint64)
     library.kerynth_core_compare_u64.restype = ctypes.c_int32
+    library.kerynth_core_module_set_enabled.argtypes = (ctypes.c_uint32, ctypes.c_uint32)
+    library.kerynth_core_module_set_enabled.restype = ctypes.c_int32
+    library.kerynth_core_module_get_enabled.argtypes = (ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32))
+    library.kerynth_core_module_get_enabled.restype = ctypes.c_int32
+    library.kerynth_core_module_get_enabled_mask.restype = ctypes.c_uint64
+    library.kerynth_core_module_reset.restype = None
     return library
 
 
-def main() -> int:
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: python3 tests/test_core.py <path-to-shared-library>")
-
-    core = load_library(pathlib.Path(sys.argv[1]))
-
+def test_arithmetic(core: ctypes.CDLL) -> None:
     assert core.kerynth_core_abi_version() == 0x00010000
-    assert core.kerynth_core_feature_flags() == 0x00000001
+    assert core.kerynth_core_feature_flags() == 0x00000003
     assert core.kerynth_core_add_u64(2, 3) == 5
     assert core.kerynth_core_add_u64(MASK64, 1) == 0
     assert core.kerynth_core_sub_u64(7, 2) == 5
@@ -54,6 +57,58 @@ def main() -> int:
         assert core.kerynth_core_mul_u64(left, right) == (left * right) & MASK64
         assert core.kerynth_core_compare_u64(left, right) == expected_compare
 
+
+def test_module_mask(core: ctypes.CDLL) -> None:
+    core.kerynth_core_module_reset()
+    assert core.kerynth_core_module_get_enabled_mask() == 0
+
+    enabled = ctypes.c_uint32(99)
+    assert core.kerynth_core_module_get_enabled(0, ctypes.byref(enabled)) == 0
+    assert enabled.value == 0
+    assert core.kerynth_core_module_set_enabled(0, 1) == 0
+    assert core.kerynth_core_module_get_enabled(0, ctypes.byref(enabled)) == 0
+    assert enabled.value == 1
+    assert core.kerynth_core_module_set_enabled(0, 0) == 0
+    assert core.kerynth_core_module_get_enabled(0, ctypes.byref(enabled)) == 0
+    assert enabled.value == 0
+
+    assert core.kerynth_core_module_set_enabled(63, 7) == 0
+    assert core.kerynth_core_module_get_enabled(63, ctypes.byref(enabled)) == 0
+    assert enabled.value == 1
+    assert core.kerynth_core_module_set_enabled(64, 1) == -1
+    assert core.kerynth_core_module_get_enabled(64, ctypes.byref(enabled)) == -1
+    assert core.kerynth_core_module_get_enabled(0, None) == -1
+
+    core.kerynth_core_module_reset()
+    workers = [
+        threading.Thread(target=core.kerynth_core_module_set_enabled, args=(module_id, 1))
+        for module_id in range(MODULE_COUNT)
+    ]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    assert core.kerynth_core_module_get_enabled_mask() == MASK64
+
+    workers = [
+        threading.Thread(target=core.kerynth_core_module_set_enabled, args=(module_id, 0))
+        for module_id in range(MODULE_COUNT)
+    ]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    assert core.kerynth_core_module_get_enabled_mask() == 0
+    core.kerynth_core_module_reset()
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: python3 tests/test_core.py <path-to-shared-library>")
+
+    core = load_library(pathlib.Path(sys.argv[1]))
+    test_arithmetic(core)
+    test_module_mask(core)
     print("Kerynth native core tests passed")
     return 0
 
