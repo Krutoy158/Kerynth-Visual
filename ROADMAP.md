@@ -7,6 +7,7 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Define project scope and status.
 - [x] Add Assembly-first native core.
 - [x] Add atomic 64-slot module-state mask.
+- [x] Add atomic 64-slot logical keybind storage and lookup.
 - [x] Add Linux x86-64 System V build.
 - [x] Add native-core tests and CI.
 - [x] Add JVM-to-Assembly JNI bridge with standalone Java tests.
@@ -15,6 +16,7 @@ A milestone is complete only after its implementation and tests are merged.
 
 - [x] Add ABI version and status reporting for invalid module arguments.
 - [x] Add deterministic randomized arithmetic tests.
+- [x] Add concurrency tests for module state and keybind storage.
 - [x] Add exported-symbol inspection to CI.
 - [x] Verify JNI library loading and calls from Java 17.
 - [ ] Define full module ABI and ownership/lifetime rules.
@@ -25,6 +27,7 @@ A milestone is complete only after its implementation and tests are merged.
 - [ ] Select a supported mod loader and exact Minecraft version range.
 - [ ] Add a loader-facing entry point.
 - [ ] Load the native library through the supported client lifecycle.
+- [ ] Connect platform keyboard events to logical key codes.
 - [ ] Add clean startup/shutdown handling.
 - [ ] Verify the first in-game diagnostic callback.
 
