@@ -10,14 +10,14 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Add atomic 64-slot logical keybind storage and lookup.
 - [x] Add Linux x86-64 System V core and JNI bridge.
 - [x] Add Windows x86-64 Microsoft ABI core and JNI bridge.
-- [x] Add native-core tests and Linux CI.
+- [x] Add NASM-native API test runner and Python cross-checks in Linux CI.
 - [x] Add JVM-to-Assembly JNI smoke tests.
 - [x] Add Windows DLL export and Windows JVM JNI tests.
 
 ## Milestone 1 — native core hardening
 
 - [x] Add ABI version and status reporting for invalid module arguments.
-- [x] Add deterministic randomized arithmetic tests.
+- [x] Add deterministic randomized arithmetic tests in the independent Python cross-check suite.
 - [x] Add concurrency tests for module state and keybind storage.
 - [x] Add exported-symbol inspection for Linux and Windows.
 - [x] Verify Linux and Windows x86-64 JNI loading in CI.
