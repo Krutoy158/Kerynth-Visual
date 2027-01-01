@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import org.kerynth.core.NativeCore;
+import org.kerynth.fabric.gui.ClickGuiScreen;
 import org.kerynth.fabric.module.ModuleManager;
 import org.kerynth.fabric.modules.StatusHudModule;
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ public final class KerynthClient implements ClientModInitializer {
 
     private static ModuleManager moduleManager;
     private static KeyMapping toggleStatusHud;
+    private static KeyMapping openClickGui;
 
     @Override
     public void onInitializeClient() {
@@ -49,6 +51,15 @@ public final class KerynthClient implements ClientModInitializer {
                         "key.kerynth.toggle_status_hud",
                         InputConstants.Type.KEYSYM,
                         InputConstants.KEY_J,
+                        category
+                )
+        );
+
+        openClickGui = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping(
+                        "key.kerynth.open_clickgui",
+                        InputConstants.Type.KEYSYM,
+                        InputConstants.KEY_RIGHT_SHIFT,
                         category
                 )
         );
@@ -97,6 +108,11 @@ public final class KerynthClient implements ClientModInitializer {
                 moduleManager.toggle(moduleId);
             }
         }
+
+        while (openClickGui.consumeClick()) {
+            client.setScreen(new ClickGuiScreen(moduleManager));
+        }
+
         moduleManager.tick(client);
     }
 
