@@ -3,10 +3,13 @@ package org.kerynth.fabric.module;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import org.kerynth.config.ModuleConfigStore;
 import org.kerynth.core.NativeCore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,9 +19,16 @@ public final class ModuleManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("Kerynth/Modules");
 
     private final Map<Integer, KerynthModule> modules = new LinkedHashMap<>();
+    private final ModuleConfigStore configStore;
     private boolean closed;
 
-    public ModuleManager() {
+    public ModuleManager(Path configPath) {
+        try {
+            configStore = new ModuleConfigStore(configPath);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to load Kerynth module settings", exception);
+        }
+
         NativeCore.resetModules();
         for (int moduleId = 0; moduleId < NativeCore.MAX_MODULES; moduleId++) {
             NativeCore.moduleSetKeybind(moduleId, NativeCore.KEY_UNBOUND);
@@ -37,9 +47,9 @@ public final class ModuleManager {
             throw new IllegalStateException("Module ID is already registered: " + moduleId);
         }
 
-        int status = NativeCore.moduleSetEnabled(moduleId, false);
-        if (status != 0) {
-            throw new IllegalStateException("Native core rejected module registration: " + moduleId);
+        int keybind = configStore.getKeybind(moduleId, module.defaultKeybind());
+        if (NativeCore.moduleSetKeybind(moduleId, keybind) != 0) {
+            throw new IllegalStateException("Native core rejected module keybind: " + moduleId);
         }
 
         try {
@@ -54,6 +64,26 @@ public final class ModuleManager {
         }
 
         modules.put(moduleId, module);
+        boolean enabled = configStore.isEnabled(moduleId, module.defaultEnabled());
+        try {
+            if (enabled) {
+                NativeCore.moduleSetEnabled(moduleId, true);
+                module.onEnable();
+            }
+            configStore.setEnabled(moduleId, enabled);
+            configStore.setKeybind(moduleId, keybind);
+            saveConfiguration();
+        } catch (RuntimeException | Error exception) {
+            NativeCore.moduleSetEnabled(moduleId, false);
+            modules.remove(moduleId);
+            try {
+                module.onShutdown();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+            throw exception;
+        }
+
         LOGGER.info("Registered module {} ({})", module.name(), moduleId);
     }
 
@@ -83,18 +113,43 @@ public final class ModuleManager {
                 module.onDisable();
             }
         } catch (RuntimeException | Error exception) {
-            if (enabled) {
-                NativeCore.moduleSetEnabled(moduleId, false);
-                try {
-                    module.onDisable();
-                } catch (RuntimeException | Error cleanupException) {
-                    exception.addSuppressed(cleanupException);
-                }
-            }
+            NativeCore.moduleSetEnabled(moduleId, previous);
             throw exception;
         }
 
+        configStore.setEnabled(moduleId, enabled);
+        saveConfiguration();
         return true;
+    }
+
+    public boolean setKeybind(int moduleId, int keycode) {
+        ensureOpen();
+        requireModule(moduleId);
+        if (keycode < 0 || keycode > NativeCore.MAX_KEYCODE) {
+            throw new IllegalArgumentException("Key code is outside the native keybind range");
+        }
+
+        if (NativeCore.moduleSetKeybind(moduleId, keycode) != 0) {
+            throw new IllegalStateException("Native core rejected module keybind: " + moduleId);
+        }
+
+        configStore.setKeybind(moduleId, keycode);
+        saveConfiguration();
+        return true;
+    }
+
+    public int getKeybind(int moduleId) {
+        ensureOpen();
+        requireModule(moduleId);
+        return NativeCore.moduleGetKeybind(moduleId);
+    }
+
+    public int findByKeybind(int keycode) {
+        ensureOpen();
+        if (keycode < 0 || keycode > NativeCore.MAX_KEYCODE) {
+            return -1;
+        }
+        return NativeCore.moduleFindByKeybind(keycode);
     }
 
     public boolean toggle(int moduleId) {
@@ -149,11 +204,13 @@ public final class ModuleManager {
 
             try {
                 module.onShutdown();
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException | Error exception) {
                 LOGGER.error("Module {} failed during shutdown", module.name(), exception);
             }
         }
 
+        saveConfiguration();
+        NativeCore.moduleReset();
         closed = true;
         modules.clear();
     }
@@ -165,6 +222,14 @@ public final class ModuleManager {
         } catch (RuntimeException | Error disableException) {
             LOGGER.error("Module {} failed while disabling after an error", module.name(), disableException);
             NativeCore.moduleSetEnabled(module.id(), false);
+        }
+    }
+
+    private void saveConfiguration() {
+        try {
+            configStore.save();
+        } catch (IOException exception) {
+            LOGGER.error("Unable to save Kerynth module settings", exception);
         }
     }
 
