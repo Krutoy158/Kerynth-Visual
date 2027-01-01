@@ -26,10 +26,13 @@ WINDOWS_LIBRARY := $(WINDOWS_BUILD_DIR)/kerynth_core.dll
 
 JAVA_SOURCES := \
 	bridge/java/src/main/java/org/kerynth/core/NativeCore.java \
-	bridge/java/src/test/java/org/kerynth/core/NativeCoreSmokeTest.java
+	bridge/java/src/main/java/org/kerynth/config/ModuleConfigStore.java \
+	bridge/java/src/test/java/org/kerynth/core/NativeCoreSmokeTest.java \
+	bridge/java/src/test/java/org/kerynth/config/ModuleConfigStoreTest.java
 JAVA_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/core/NativeCoreSmokeTest.class
+JAVA_CONFIG_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/config/ModuleConfigStoreTest.class
 
-.PHONY: all all-platforms linux-native windows-native native-test java-test windows-java-test test check-exports check-windows clean
+.PHONY: all all-platforms linux-native windows-native native-test java-test java-config-test windows-java-test test check-exports check-windows clean
 
 all: linux-native
 
@@ -66,7 +69,7 @@ $(WINDOWS_JNI_OBJECT): $(WINDOWS_JNI_SOURCE) | $(WINDOWS_BUILD_DIR)
 $(WINDOWS_LIBRARY): $(WINDOWS_CORE_OBJECT) $(WINDOWS_JNI_OBJECT) $(WINDOWS_DEF_SOURCE)
 	$(MINGW_LD) -shared --entry 0 --dynamicbase --nxcompat -o $@ $(WINDOWS_CORE_OBJECT) $(WINDOWS_JNI_OBJECT) $(WINDOWS_DEF_SOURCE)
 
-$(JAVA_TEST_CLASS): $(JAVA_SOURCES) | $(JAVA_BUILD_DIR)
+$(JAVA_TEST_CLASS) $(JAVA_CONFIG_TEST_CLASS): $(JAVA_SOURCES) | $(JAVA_BUILD_DIR)
 	$(JAVAC) --release 17 -d $(JAVA_BUILD_DIR) $(JAVA_SOURCES)
 
 native-test: $(LINUX_LIBRARY)
@@ -75,8 +78,12 @@ native-test: $(LINUX_LIBRARY)
 java-test: $(LINUX_LIBRARY) $(JAVA_TEST_CLASS)
 	$(JAVA) -Djava.library.path=$(LINUX_BUILD_DIR) -cp $(JAVA_BUILD_DIR) org.kerynth.core.NativeCoreSmokeTest
 
-windows-java-test: $(WINDOWS_LIBRARY) $(JAVA_TEST_CLASS)
+java-config-test: $(JAVA_CONFIG_TEST_CLASS)
+	$(JAVA) -cp $(JAVA_BUILD_DIR) org.kerynth.config.ModuleConfigStoreTest
+
+windows-java-test: $(WINDOWS_LIBRARY) $(JAVA_TEST_CLASS) $(JAVA_CONFIG_TEST_CLASS)
 	$(JAVA) -Djava.library.path=$(WINDOWS_BUILD_DIR) -cp $(JAVA_BUILD_DIR) org.kerynth.core.NativeCoreSmokeTest
+	$(JAVA) -cp $(JAVA_BUILD_DIR) org.kerynth.config.ModuleConfigStoreTest
 
 check-exports: $(LINUX_LIBRARY)
 	sh scripts/check-exports.sh $(LINUX_LIBRARY)
@@ -84,7 +91,7 @@ check-exports: $(LINUX_LIBRARY)
 check-windows: $(WINDOWS_LIBRARY)
 	sh scripts/check-exports-win.sh $(WINDOWS_LIBRARY) $(MINGW_OBJDUMP)
 
-test: native-test java-test check-exports
+test: native-test java-test java-config-test check-exports
 
 clean:
 	rm -rf build
