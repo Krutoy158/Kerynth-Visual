@@ -10,14 +10,14 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Add atomic 64-slot logical keybind storage and lookup.
 - [x] Add Linux x86-64 System V core and JNI bridge.
 - [x] Add Windows x86-64 Microsoft ABI core and JNI bridge.
-- [x] Add NASM-native API test runner and Python cross-checks in Linux CI.
+- [x] Add native ABI tests and Linux CI.
 - [x] Add JVM-to-Assembly JNI smoke tests.
 - [x] Add Windows DLL export and Windows JVM JNI tests.
 
 ## Milestone 1 — native core hardening
 
 - [x] Add ABI version and status reporting for invalid module arguments.
-- [x] Add deterministic randomized arithmetic tests in the independent Python cross-check suite.
+- [x] Add deterministic randomized arithmetic tests.
 - [x] Add concurrency tests for module state and keybind storage.
 - [x] Add exported-symbol inspection for Linux and Windows.
 - [x] Verify Linux and Windows x86-64 JNI loading in CI.
@@ -32,21 +32,24 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Add a client key mapping to toggle the HUD module.
 - [x] Add client module lifecycle, tick, render, and shutdown callbacks.
 - [x] Persist module enabled state and keybind configuration.
+- [x] Add a minimal ClickGUI module list with runtime toggles.
+- [x] Compile the Fabric mod and inspect packaged native libraries in CI.
 - [ ] Verify packaged Linux and Windows JARs in real Minecraft installations.
 
 ## Milestone 3 — first in-game vertical slice
 
 - [x] Compile the Fabric mod for Minecraft 1.21.11 / Java 21 in CI.
 - [x] Include Linux and Windows x86-64 native libraries in the mod JAR.
-- [ ] Verify the diagnostic HUD and keybind behavior in a real Minecraft client.
+- [ ] Verify the diagnostic HUD, ClickGUI, and keybind behavior in a real Minecraft client.
 
 ## Milestone 4 — user-facing client
 
-- [ ] ClickGUI and module list.
-- [ ] Settings UI and keybind editor.
+- [ ] Searchable module list and module categories.
+- [ ] Keybind editor in ClickGUI.
+- [ ] Settings panels and configuration validation.
 - [ ] Profile import/export.
 - [ ] Additional permitted visual modules.
-- [ ] HUD positioning and customization.
+- [ ] Draggable HUD positioning and customization.
 - [ ] Performance measurements on low-end hardware.
 
 ## Milestone 5 — platform expansion
