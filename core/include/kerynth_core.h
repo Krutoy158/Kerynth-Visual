@@ -19,6 +19,8 @@ extern "C" {
 
 #define KERYNTH_CORE_ABI_VERSION 0x00010000u
 #define KERYNTH_CORE_FEATURE_INTEGER64 0x00000001u
+#define KERYNTH_CORE_FEATURE_MODULE_MASK 0x00000002u
+#define KERYNTH_CORE_MAX_MODULES 64u
 
 typedef enum kerynth_compare_result {
     KERYNTH_COMPARE_LESS = -1,
@@ -26,12 +28,21 @@ typedef enum kerynth_compare_result {
     KERYNTH_COMPARE_GREATER = 1
 } kerynth_compare_result;
 
+typedef enum kerynth_core_status {
+    KERYNTH_CORE_STATUS_OK = 0,
+    KERYNTH_CORE_STATUS_INVALID_ARGUMENT = -1
+} kerynth_core_status;
+
 KERYNTH_API uint32_t kerynth_core_abi_version(void);
 KERYNTH_API uint32_t kerynth_core_feature_flags(void);
 KERYNTH_API uint64_t kerynth_core_add_u64(uint64_t left, uint64_t right);
 KERYNTH_API uint64_t kerynth_core_sub_u64(uint64_t left, uint64_t right);
 KERYNTH_API uint64_t kerynth_core_mul_u64(uint64_t left, uint64_t right);
 KERYNTH_API int32_t kerynth_core_compare_u64(uint64_t left, uint64_t right);
+KERYNTH_API int32_t kerynth_core_module_set_enabled(uint32_t module_id, uint32_t enabled);
+KERYNTH_API int32_t kerynth_core_module_get_enabled(uint32_t module_id, uint32_t *enabled);
+KERYNTH_API uint64_t kerynth_core_module_get_enabled_mask(void);
+KERYNTH_API void kerynth_core_module_reset(void);
 
 #ifdef __cplusplus
 }
