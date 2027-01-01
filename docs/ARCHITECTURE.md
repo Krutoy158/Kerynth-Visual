@@ -14,11 +14,11 @@ An x86-64 Linux build is not automatically an x86-64 Windows build. Calling conv
 
 ## Linux native ABI
 
-The Linux implementation targets x86-64 System V and ELF shared objects. Public native declarations are in core/include/kerynth_core.h; implementation is in core/arch/x86_64/sysv/core.asm. JNI entry points are in core/bridge/jni/linux_x86_64.asm and use PLT-relative calls for position-independent shared-library linking.
+The Linux implementation targets x86-64 System V and ELF shared objects. Public native declarations are in `core/include/kerynth_core.h`; implementation is in `core/arch/x86_64/sysv/core.asm`. JNI entry points are in `core/bridge/jni/linux_x86_64.asm` and use PLT-relative calls for position-independent shared-library linking.
 
 ## Windows native ABI
 
-The Windows implementation targets x86-64 Microsoft ABI and PE32+ DLLs. The native core is in core/arch/x86_64/win64/core.asm; JNI entry points are in core/bridge/jni/win64.asm. The export definition is maintained in core/bridge/jni/win64/kerynth_core.def. The Windows ABI and JNI register mapping are described in docs/WINDOWS-ABI.md.
+The Windows implementation targets x86-64 Microsoft ABI and PE32+ DLLs. The native core is in `core/arch/x86_64/win64/core.asm`; JNI entry points are in `core/bridge/jni/win64.asm`. The export definition is maintained in `core/bridge/jni/win64/kerynth_core.def`. The Windows ABI and JNI register mapping are described in `docs/WINDOWS-ABI.md`.
 
 ## Shared core behavior
 
@@ -26,21 +26,21 @@ Both native implementations expose the same ABI version, feature flags, unsigned
 
 The state mask uses atomic bit operations. Keybind writes use aligned 32-bit exchanges. Keybind search is a 64-entry linear scan and belongs on input events, not a per-frame hot loop.
 
-These structures are primitives, not a native module registry; they do not load or execute code.
+These structures are primitives, not a native module registry; they do not load or execute code. Java owns module instances and lifecycle callbacks.
 
 ## JVM bridge
 
-The Java facade is bridge/java/src/main/java/org/kerynth/core/NativeCore.java. It declares static native methods and loads the native library from an explicit path when the Fabric bootstrap supplies one, otherwise through the normal JVM library path.
+The Java facade is `bridge/java/src/main/java/org/kerynth/core/NativeCore.java`. It declares static native methods and loads the native library from an explicit path when the Fabric bootstrap supplies one, otherwise through the normal JVM library path.
 
 The standalone Java smoke test verifies native loading, unsigned arithmetic, concurrent module-state updates, and keybind lookup. Linux and Windows use separate Assembly shims matching their platform ABIs.
 
 ## Minecraft integration
 
-The first game integration target is Fabric for Minecraft 1.21.11 / Java 21. The client entry point loads the native runtime, checks ABI compatibility, registers a client key mapping, and dispatches through the module manager.
+The first game integration target is Fabric for Minecraft 1.21.11 / Java 21. The client entry point loads the native runtime, checks ABI compatibility, registers J and Right Shift key mappings, and dispatches through the module manager.
 
 ## Client module manager
 
-The client-side Java module contract is in src/client/java/org/kerynth/fabric/module/KerynthModule.java. Implementations have a fixed ID, name, and lifecycle callbacks:
+The client-side Java module contract is in `src/client/java/org/kerynth/fabric/module/KerynthModule.java`. Implementations have a fixed ID, name, and lifecycle callbacks:
 
 - Initialize.
 - Enable and disable.
@@ -48,11 +48,15 @@ The client-side Java module contract is in src/client/java/org/kerynth/fabric/mo
 - HUD render.
 - Shutdown.
 
-The manager keeps module instances in Java and uses the native 64-bit mask for enabled state. The native keybind table stores logical key codes; platform input events are translated by the Fabric key mapping. A module that throws during tick or HUD rendering is disabled and logged.
+The manager keeps module instances in Java and uses the native 64-bit mask for enabled state. The native keybind table stores logical key codes; Fabric key mappings supply the current key values. A module that throws during tick or HUD rendering is disabled and logged.
 
-Module settings are stored in config/kerynth/modules.properties. The file uses Java Properties and is saved through a temporary file followed by an atomic replace where the filesystem supports it. Enabled state is not overwritten during normal client shutdown, so user preferences survive restarts.
+Module settings are stored in `config/kerynth/modules.properties`. The file uses Java Properties and is saved through a temporary file followed by an atomic replace where the filesystem supports it. Enabled state is not overwritten during normal client shutdown, so user preferences survive restarts.
 
-The current implementation contains one module: the Native Status HUD. ClickGUI, dynamic module loading, profiles, and game-specific visual features are not implemented.
+## ClickGUI
+
+The first GUI is `src/client/java/org/kerynth/fabric/gui/ClickGuiScreen.java`. It displays registered module buttons with ON/OFF state, routes button activation through the module manager, and does not pause the game. Right Shift opens it. The current implementation has one module, Native Status HUD.
+
+The GUI is intentionally small. Search, categories, settings panels, keybind editing, profile controls, and draggable HUD positioning are not implemented.
 
 ## Module contract principles
 
