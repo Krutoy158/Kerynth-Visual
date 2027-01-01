@@ -20,7 +20,10 @@ extern "C" {
 #define KERYNTH_CORE_ABI_VERSION 0x00010000u
 #define KERYNTH_CORE_FEATURE_INTEGER64 0x00000001u
 #define KERYNTH_CORE_FEATURE_MODULE_MASK 0x00000002u
+#define KERYNTH_CORE_FEATURE_MODULE_KEYBINDS 0x00000004u
 #define KERYNTH_CORE_MAX_MODULES 64u
+#define KERYNTH_CORE_MAX_KEYCODE 0xffffu
+#define KERYNTH_CORE_KEY_UNBOUND 0u
 
 typedef enum kerynth_compare_result {
     KERYNTH_COMPARE_LESS = -1,
@@ -43,6 +46,9 @@ KERYNTH_API int32_t kerynth_core_module_set_enabled(uint32_t module_id, uint32_t
 KERYNTH_API int32_t kerynth_core_module_get_enabled(uint32_t module_id, uint32_t *enabled);
 KERYNTH_API uint64_t kerynth_core_module_get_enabled_mask(void);
 KERYNTH_API void kerynth_core_module_reset(void);
+KERYNTH_API int32_t kerynth_core_module_set_keybind(uint32_t module_id, uint32_t keycode);
+KERYNTH_API int32_t kerynth_core_module_get_keybind(uint32_t module_id);
+KERYNTH_API int32_t kerynth_core_module_find_keybind(uint32_t keycode);
 
 #ifdef __cplusplus
 }
