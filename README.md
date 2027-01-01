@@ -4,52 +4,70 @@
 
 Kerynth is intended to be free software: no paid modules, subscriptions, telemetry, or hidden client-side services. The project is designed around inspectable source code and replaceable platform backends.
 
-> **Development status: early development.** The repository contains a Linux x86-64 System V native core and a tested JNI bridge to Java. It is not yet a Minecraft mod, launcher, or playable client. No game loader, HUD, or ClickGUI is implemented.
+> **Development status: early development.** The repository contains Linux and Windows x86-64 native cores, Java JNI bridges, and an initial Fabric 1.21.11 client entry point. The mod displays a diagnostic HUD element and toggles it with a key mapping. It is not yet a feature-complete visual client: there is no ClickGUI, profile system, or gameplay visual module suite.
 
 ## Current implementation
 
 | Area | State |
 | --- | --- |
-| x86-64 System V assembly core | Arithmetic, atomic module-state mask, and module keybind storage |
-| Linux x86-64 shared library | Build target implemented |
-| Java-to-Assembly JNI bridge | Implemented and CI-tested |
-| Native core tests | Python ctypes tests with deterministic randomized and concurrency coverage |
-| JNI integration tests | Java 17 smoke tests, including concurrent module-state and keybind updates |
-| Continuous integration | Linux x86-64 build, native tests, Java tests, symbol inspection |
-| Minecraft mod-loader integration | Not implemented |
-| HUD, visual modules, ClickGUI | Not implemented |
-| Flatpak and native packages | Packaging design only; no installable client yet |
-| Windows, macOS, BSD, x86-32, ARM64, ARM32 | Planned; not yet implemented or verified |
+| Linux x86-64 System V native core | Implemented; native/JNI CI passes |
+| Windows x86-64 Microsoft ABI native core | Implemented; Windows runtime CI in progress |
+| Java-to-Assembly JNI bridges | Linux tested; Windows runner validates independently |
+| Module state and keybind storage | 64 atomic module slots and 64 logical keybind slots |
+| Fabric integration | Client entry point and diagnostic HUD for Minecraft 1.21.11 |
+| Native library packaging | Linux `.so` and Windows `.dll` staged into the Fabric JAR |
+| Native core tests | Arithmetic, invalid arguments, concurrency, and keybind lookup |
+| Minecraft integration tests | Build-time compile only; in-game launch still needs manual verification |
+| ClickGUI, profiles, visual module suite | Not implemented |
+| Flatpak and native packages | Planned after a standalone application/launcher entry point exists |
+| macOS, BSD, x86-32, ARM64, ARM32 | Planned; not yet implemented or verified |
 
-## Build the current native core and JNI bridge
+## Build the Linux native core
 
-Current configured target: **Linux x86-64, System V ABI, ELF shared library**.
+Requirements: NASM, GNU binutils, Make, Python 3.9+, and JDK 17+.
 
-Requirements:
+```sh
+make
+make test
+make check-exports
+```
 
-- NASM
-- GNU ld and nm from binutils
-- GNU Make
-- Python 3.9 or newer
-- JDK 17 or newer
+Output: `build/linux-x86_64/libkerynth_core.so`.
 
-Build: run `make`.
+## Build the Windows native core from Linux
 
-Run native and Java/JNI tests: run `make test`.
+A MinGW-w64 x86-64 linker is additionally required.
 
-Run only the exported-symbol check: run `make check-exports`.
+```sh
+make windows-native
+make check-windows
+```
 
-The shared library is written to:
+Output: `build/windows-x86_64/kerynth_core.dll`.
 
-`build/linux-x86_64/libkerynth_core.so`
+To build both native targets:
 
-Clean generated files: run `make clean`.
+```sh
+make all-platforms
+```
 
-The native core and JNI entry points are written in NASM syntax. The Java class is a thin declaration/loading facade required for JVM native method binding. Python and Java test code are test infrastructure, not the native runtime.
+The Windows JNI bridge uses the Microsoft x64 ABI and is documented in [the Windows ABI notes](docs/WINDOWS-ABI.md).
+
+## Build the Fabric mod
+
+The current Fabric development target is Minecraft **1.21.11** with **Java 21**. The Gradle build cross-compiles the Linux and Windows x86-64 native libraries and stages them into the mod JAR.
+
+```sh
+gradle build
+```
+
+The artifact is written to `build/libs/`. The current build host must be Linux x86-64 with NASM, GNU binutils, MinGW-w64 x86-64 binutils, Make, and JDK 21.
+
+The mod extracts the matching native library into the game directory on first load. Current supported native runtime targets are Linux x86-64 and Windows x86-64. Other operating systems and CPU architectures fail with an explicit unsupported-platform message instead of attempting to load an incompatible binary.
 
 ## Native core API
 
-The current native ABI provides:
+The current core exposes:
 
 - ABI version and feature flags.
 - Unsigned 64-bit addition, subtraction, multiplication, and comparison.
@@ -59,25 +77,21 @@ The current native ABI provides:
 - Atomic assignment of one 16-bit logical key code to each module slot.
 - Keybind lookup; if multiple modules share a key code, the lowest module ID is returned.
 
-Logical key codes are platform-neutral values supplied by a future input adapter. Zero means unbound. The core does not yet map physical keyboard events or dispatch module actions.
+Logical key codes are platform-neutral values supplied by an input adapter. Zero means unbound. The core does not map raw keyboard events or dispatch module actions itself.
 
-The module state and keybind tables are primitives, not a module loader or registry. They do not load code, call lifecycle hooks, or interact with Minecraft.
-
-## JVM bridge
-
-The Java facade is located at `bridge/java/src/main/java/org/kerynth/core/NativeCore.java`. It declares static native methods. The matching JNI entry points live in `core/bridge/jni/linux_x86_64.asm`. They translate the JNI calling convention into the native core ABI; there is no C implementation in this bridge.
-
-This proves the native library can be loaded by a JVM and called from Java. It does **not** yet integrate with Minecraft. A supported mod-loader adapter and game lifecycle/render callbacks remain separate work.
+The module state and keybind tables are primitives, not a module loader or registry. They do not load arbitrary code or interact with Minecraft internals.
 
 ## Minecraft integration boundary
 
-Minecraft Java Edition runs on the JVM. A native library alone does not become a Minecraft client: it needs a supported integration point for loading into the game and receiving lifecycle/render callbacks. The project will add that adapter before implementing HUD or visual modules. No anti-cheat bypass or hidden server-side behavior is part of the design.
+The Fabric entry point loads the native library, verifies the native ABI and required features, registers a client key mapping, and renders a diagnostic status string. This is a small end-to-end proof of the Java-to-Assembly call path. In-game verification still needs to be performed on a real Minecraft installation.
+
+Visual modules must only be used in single-player, development environments, or multiplayer environments where the server rules explicitly permit them. The project does not implement anti-cheat bypasses or hidden server-side behavior.
 
 ## Platform strategy
 
-Linux will use Flatpak as the preferred distribution route once there is a real application entry point. Optional native packages such as .deb, .rpm, Arch packages, and Gentoo ebuilds can be added as convenience formats. BSD and macOS need their own tested build and packaging paths; Flatpak does not cover those operating systems.
+Linux will use Flatpak as the preferred distribution route after a standalone application/launcher entry point exists. Optional native packages such as .deb, .rpm, Arch packages, and Gentoo ebuilds can be added as convenience formats. BSD and macOS need their own tested build and packaging paths; Flatpak does not cover those operating systems.
 
-A CPU architecture is not the same thing as an operating-system target. Each supported combination needs a matching object format, ABI, linker setup, and runtime environment. See the architecture notes, platform matrix, and roadmap in docs/.
+See [the architecture notes](docs/ARCHITECTURE.md), [the platform matrix](docs/PLATFORM-MATRIX.md), and [the roadmap](ROADMAP.md).
 
 ## License
 
