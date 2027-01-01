@@ -32,8 +32,11 @@ JAVA_SOURCES := \
 JAVA_COMPILE_STAMP := $(JAVA_BUILD_DIR)/.compiled
 JAVA_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/core/NativeCoreSmokeTest.class
 JAVA_CONFIG_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/config/ModuleConfigStoreTest.class
+ASM_TEST_SOURCE := tests/native/test_core.asm
+ASM_TEST_OBJECT := $(LINUX_BUILD_DIR)/test_core.o
+ASM_TEST_BINARY := $(LINUX_BUILD_DIR)/test_core
 
-.PHONY: all all-platforms linux-native windows-native native-test java-test java-config-test windows-java-test test check-exports check-windows clean
+.PHONY: all all-platforms linux-native windows-native native-test python-test java-test java-config-test windows-java-test test check-exports check-windows clean
 
 all: linux-native
 
@@ -95,7 +98,7 @@ check-exports: $(LINUX_LIBRARY)
 check-windows: $(WINDOWS_LIBRARY)
 	sh scripts/check-exports-win.sh $(WINDOWS_LIBRARY) $(MINGW_OBJDUMP)
 
-test: native-test java-test java-config-test check-exports
+test: native-test python-test java-test java-config-test check-exports
 
 clean:
 	rm -rf build
