@@ -1,5 +1,6 @@
 import ctypes
 import pathlib
+import random
 import sys
 
 
@@ -40,6 +41,18 @@ def main() -> int:
     assert core.kerynth_core_compare_u64(1, 2) == -1
     assert core.kerynth_core_compare_u64(2, 2) == 0
     assert core.kerynth_core_compare_u64(3, 2) == 1
+    assert core.kerynth_core_compare_u64(0, MASK64) == -1
+    assert core.kerynth_core_compare_u64(MASK64, 0) == 1
+
+    generator = random.Random(0x4B455259)
+    for _ in range(2048):
+        left = generator.getrandbits(64)
+        right = generator.getrandbits(64)
+        expected_compare = (left > right) - (left < right)
+        assert core.kerynth_core_add_u64(left, right) == (left + right) & MASK64
+        assert core.kerynth_core_sub_u64(left, right) == (left - right) & MASK64
+        assert core.kerynth_core_mul_u64(left, right) == (left * right) & MASK64
+        assert core.kerynth_core_compare_u64(left, right) == expected_compare
 
     print("Kerynth native core tests passed")
     return 0
