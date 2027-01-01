@@ -1,4 +1,7 @@
 {
   "key.category.kerynth.general": "Kerynth Visual",
-  "key.kerynth.toggle_status_hud": "Toggle Kerynth status HUD"
+  "key.kerynth.toggle_status_hud": "Toggle Kerynth status HUD",
+  "key.kerynth.open_clickgui": "Open Kerynth ClickGUI",
+  "screen.kerynth.clickgui.title": "Kerynth Visual",
+  "screen.kerynth.clickgui.description": "Click a module to toggle it"
 }
