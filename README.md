@@ -17,7 +17,7 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 | Fabric integration | Client entry point, diagnostic HUD, and client-side module lifecycle manager for Minecraft 1.21.11 |
 | Module settings | Enabled state and logical keybind persisted to config |
 | Native library packaging | Linux `.so` and Windows `.dll` staged into the Fabric JAR |
-| Native core tests | Arithmetic, invalid arguments, concurrency, and keybind lookup |
+| Native core tests | NASM test runner plus Python ctypes cross-checks for arithmetic, invalid arguments, concurrency, and keybind lookup |
 | Config persistence tests | Defaults, validation, malformed values, keybinds, and reload |
 | Minecraft integration tests | Build-time compile only; in-game launch still needs manual verification |
 | ClickGUI, profiles, visual module suite | Not implemented |
@@ -26,7 +26,7 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 
 ## Build the Linux native core
 
-Requirements: NASM, GNU binutils, Make, Python 3.9+, and JDK 17+.
+Requirements: NASM, GNU binutils, Make, Python 3.9+, and JDK 17+. The primary native API test runner is written in NASM; Python remains as an independent cross-check harness.
 
 ```sh
 make
