@@ -26,6 +26,5 @@ jobs:
       - name: Test
         run: make test
 
-      - name: Inspect exported symbols
-        run: |
-          readelf --dyn-syms --wide build/linux-x86_64/libkerynth_core.so
+      - name: Verify exported symbols
+        run: make check-exports
