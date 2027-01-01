@@ -29,6 +29,7 @@ JAVA_SOURCES := \
 	bridge/java/src/main/java/org/kerynth/config/ModuleConfigStore.java \
 	bridge/java/src/test/java/org/kerynth/core/NativeCoreSmokeTest.java \
 	bridge/java/src/test/java/org/kerynth/config/ModuleConfigStoreTest.java
+JAVA_COMPILE_STAMP := $(JAVA_BUILD_DIR)/.compiled
 JAVA_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/core/NativeCoreSmokeTest.class
 JAVA_CONFIG_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/config/ModuleConfigStoreTest.class
 
@@ -69,8 +70,11 @@ $(WINDOWS_JNI_OBJECT): $(WINDOWS_JNI_SOURCE) | $(WINDOWS_BUILD_DIR)
 $(WINDOWS_LIBRARY): $(WINDOWS_CORE_OBJECT) $(WINDOWS_JNI_OBJECT) $(WINDOWS_DEF_SOURCE)
 	$(MINGW_LD) -shared --entry 0 --dynamicbase --nxcompat -o $@ $(WINDOWS_CORE_OBJECT) $(WINDOWS_JNI_OBJECT) $(WINDOWS_DEF_SOURCE)
 
-$(JAVA_TEST_CLASS) $(JAVA_CONFIG_TEST_CLASS): $(JAVA_SOURCES) | $(JAVA_BUILD_DIR)
+$(JAVA_COMPILE_STAMP): $(JAVA_SOURCES) | $(JAVA_BUILD_DIR)
 	$(JAVAC) --release 17 -d $(JAVA_BUILD_DIR) $(JAVA_SOURCES)
+	touch $@
+
+$(JAVA_TEST_CLASS) $(JAVA_CONFIG_TEST_CLASS): $(JAVA_COMPILE_STAMP)
 
 native-test: $(LINUX_LIBRARY)
 	$(PYTHON) tests/test_core.py $(LINUX_LIBRARY)
