@@ -1,0 +1,97 @@
+bits 64
+default rel
+
+section .text align=16
+
+global Java_org_kerynth_core_NativeCore_abiVersion
+global Java_org_kerynth_core_NativeCore_featureFlags
+global Java_org_kerynth_core_NativeCore_addU64
+global Java_org_kerynth_core_NativeCore_subU64
+global Java_org_kerynth_core_NativeCore_mulU64
+global Java_org_kerynth_core_NativeCore_compareU64
+global Java_org_kerynth_core_NativeCore_moduleSetEnabled
+global Java_org_kerynth_core_NativeCore_moduleIsEnabled
+global Java_org_kerynth_core_NativeCore_moduleEnabledMask
+global Java_org_kerynth_core_NativeCore_resetModules
+global Java_org_kerynth_core_NativeCore_moduleSetKeybind
+global Java_org_kerynth_core_NativeCore_moduleGetKeybind
+global Java_org_kerynth_core_NativeCore_moduleFindByKeybind
+
+extern kerynth_core_abi_version
+extern kerynth_core_feature_flags
+extern kerynth_core_add_u64
+extern kerynth_core_sub_u64
+extern kerynth_core_mul_u64
+extern kerynth_core_compare_u64
+extern kerynth_core_module_set_enabled
+extern kerynth_core_module_get_enabled
+extern kerynth_core_module_get_enabled_mask
+extern kerynth_core_module_reset
+extern kerynth_core_module_set_keybind
+extern kerynth_core_module_get_keybind
+extern kerynth_core_module_find_keybind
+
+Java_org_kerynth_core_NativeCore_abiVersion:
+    jmp kerynth_core_abi_version
+
+Java_org_kerynth_core_NativeCore_featureFlags:
+    jmp kerynth_core_feature_flags
+
+Java_org_kerynth_core_NativeCore_addU64:
+    mov rcx, r8
+    mov rdx, r9
+    jmp kerynth_core_add_u64
+
+Java_org_kerynth_core_NativeCore_subU64:
+    mov rcx, r8
+    mov rdx, r9
+    jmp kerynth_core_sub_u64
+
+Java_org_kerynth_core_NativeCore_mulU64:
+    mov rcx, r8
+    mov rdx, r9
+    jmp kerynth_core_mul_u64
+
+Java_org_kerynth_core_NativeCore_compareU64:
+    mov rcx, r8
+    mov rdx, r9
+    jmp kerynth_core_compare_u64
+
+Java_org_kerynth_core_NativeCore_moduleSetEnabled:
+    mov ecx, r8d
+    mov edx, r9d
+    jmp kerynth_core_module_set_enabled
+
+Java_org_kerynth_core_NativeCore_moduleIsEnabled:
+    cmp r8d, 63
+    ja .module_disabled
+    sub rsp, 40
+    mov ecx, r8d
+    lea rdx, [rsp+32]
+    call kerynth_core_module_get_enabled
+    mov eax, dword [rsp+32]
+    add rsp, 40
+    ret
+
+.module_disabled:
+    xor eax, eax
+    ret
+
+Java_org_kerynth_core_NativeCore_moduleEnabledMask:
+    jmp kerynth_core_module_get_enabled_mask
+
+Java_org_kerynth_core_NativeCore_resetModules:
+    jmp kerynth_core_module_reset
+
+Java_org_kerynth_core_NativeCore_moduleSetKeybind:
+    mov ecx, r8d
+    mov edx, r9d
+    jmp kerynth_core_module_set_keybind
+
+Java_org_kerynth_core_NativeCore_moduleGetKeybind:
+    mov ecx, r8d
+    jmp kerynth_core_module_get_keybind
+
+Java_org_kerynth_core_NativeCore_moduleFindByKeybind:
+    mov ecx, r8d
+    jmp kerynth_core_module_find_keybind
