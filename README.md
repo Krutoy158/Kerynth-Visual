@@ -14,7 +14,7 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 | Windows x86-64 Microsoft ABI native core | Implemented; Windows runtime CI in progress |
 | Java-to-Assembly JNI bridges | Linux tested; Windows runner validates independently |
 | Module state and keybind storage | 64 atomic module slots and 64 logical keybind slots |
-| Fabric integration | Client entry point and diagnostic HUD for Minecraft 1.21.11 |
+| Fabric integration | Client entry point, diagnostic HUD, and client-side module lifecycle manager for Minecraft 1.21.11 |
 | Native library packaging | Linux `.so` and Windows `.dll` staged into the Fabric JAR |
 | Native core tests | Arithmetic, invalid arguments, concurrency, and keybind lookup |
 | Minecraft integration tests | Build-time compile only; in-game launch still needs manual verification |
