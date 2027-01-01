@@ -161,7 +161,7 @@ public final class ModuleManager {
         if (keycode < 0 || keycode > NativeCore.MAX_KEYCODE) {
             return -1;
         }
-        return NativeCore.moduleFindKeybind(keycode);
+        return NativeCore.moduleFindByKeybind(keycode);
     }
 
     public boolean toggle(int moduleId) {
@@ -222,7 +222,7 @@ public final class ModuleManager {
         }
 
         saveConfiguration();
-        NativeCore.moduleReset();
+        NativeCore.resetModules();
         closed = true;
         modules.clear();
     }
