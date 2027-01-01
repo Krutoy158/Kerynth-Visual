@@ -94,6 +94,11 @@ public final class ModuleManager {
         LOGGER.info("Registered module {} ({})", module.name(), moduleId);
     }
 
+    public List<KerynthModule> modules() {
+        ensureOpen();
+        return List.copyOf(modules.values());
+    }
+
     public boolean isEnabled(int moduleId) {
         ensureOpen();
         requireModule(moduleId);
