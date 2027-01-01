@@ -1,6 +1,6 @@
 # Native ABI — Linux x86-64 System V
 
-This document describes the implemented Linux x86-64 ABI. It does not define future Windows, macOS, BSD, x86-32, or ARM interfaces.
+This document describes the implemented Linux x86-64 ABI. The Windows ABI is specified separately in [WINDOWS-ABI.md](WINDOWS-ABI.md).
 
 ## Calling convention
 
@@ -57,8 +57,6 @@ The implemented adapter exposes the following Java methods:
 | moduleSetKeybind(int, int) | EDX, ECX | int |
 | moduleGetKeybind(int) | EDX | int |
 | moduleFindByKeybind(int) | EDX | int |
-
-The Java facade and Assembly JNI shims are integration infrastructure. They do not yet provide a Minecraft mod-loader entry point or game callbacks.
 
 ## Compatibility
 
