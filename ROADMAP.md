@@ -13,10 +13,10 @@ This roadmap describes intended work, not existing capabilities. A milestone is 
 
 ## Milestone 1 — native core hardening
 
-- [ ] Add ABI compatibility checks and structured error/status reporting.
-- [ ] Add property-style tests for arithmetic edge cases.
-- [ ] Add symbol/export inspection to CI.
-- [ ] Define module ABI and ownership/lifetime rules.
+- [x] Add ABI version checks and structured status returns for invalid module arguments.
+- [x] Add deterministic property-style tests for arithmetic edge cases.
+- [x] Add symbol/export inspection to CI.
+- [ ] Define full module ABI and ownership/lifetime rules.
 - [ ] Add reproducible build metadata.
 
 ## Milestone 2 — JVM integration research
