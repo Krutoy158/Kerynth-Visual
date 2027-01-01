@@ -33,7 +33,6 @@ public final class KerynthClient implements ClientModInitializer {
         verifyNativeCore();
 
         NativeCore.moduleSetEnabled(STATUS_HUD_MODULE, true);
-        NativeCore.moduleSetKeybind(STATUS_HUD_MODULE, DEFAULT_STATUS_KEY);
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "general")
@@ -50,11 +49,8 @@ public final class KerynthClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (toggleStatusHud.consumeClick()) {
-                int moduleId = NativeCore.moduleFindByKeybind(DEFAULT_STATUS_KEY);
-                if (moduleId >= 0 && moduleId < NativeCore.MAX_MODULES) {
-                    boolean enabled = NativeCore.moduleIsEnabled(moduleId);
-                    NativeCore.moduleSetEnabled(moduleId, !enabled);
-                }
+                boolean enabled = NativeCore.moduleIsEnabled(STATUS_HUD_MODULE);
+                NativeCore.moduleSetEnabled(STATUS_HUD_MODULE, !enabled);
             }
         });
 
