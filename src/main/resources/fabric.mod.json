@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "kerynth",
+  "version": "${version}",
+  "name": "Kerynth Visual",
+  "description": "An open-source Minecraft visual client with an Assembly-first native core.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "org.kerynth.fabric.KerynthClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
