@@ -1,50 +1,87 @@
 NASM ?= nasm
 LD ?= ld
+MINGW_LD ?= x86_64-w64-mingw32-ld
 PYTHON ?= python3
 JAVAC ?= javac
 JAVA ?= java
-BUILD_DIR := build/linux-x86_64
+
+LINUX_BUILD_DIR := build/linux-x86_64
+WINDOWS_BUILD_DIR := build/windows-x86_64
 JAVA_BUILD_DIR := build/java-test
-CORE_ASM_SOURCE := core/arch/x86_64/sysv/core.asm
-JNI_ASM_SOURCE := core/bridge/jni/linux_x86_64.asm
-CORE_OBJECT := $(BUILD_DIR)/core.o
-JNI_OBJECT := $(BUILD_DIR)/jni.o
-SHARED_LIBRARY := $(BUILD_DIR)/libkerynth_core.so
+
+LINUX_CORE_SOURCE := core/arch/x86_64/sysv/core.asm
+LINUX_JNI_SOURCE := core/bridge/jni/linux_x86_64.asm
+WINDOWS_CORE_SOURCE := core/arch/x86_64/win64/core.asm
+WINDOWS_JNI_SOURCE := core/bridge/jni/win64.asm
+WINDOWS_DEF_SOURCE := core/bridge/jni/win64/kerynth_core.def
+
+LINUX_CORE_OBJECT := $(LINUX_BUILD_DIR)/core.o
+LINUX_JNI_OBJECT := $(LINUX_BUILD_DIR)/jni.o
+LINUX_LIBRARY := $(LINUX_BUILD_DIR)/libkerynth_core.so
+
+WINDOWS_CORE_OBJECT := $(WINDOWS_BUILD_DIR)/core.obj
+WINDOWS_JNI_OBJECT := $(WINDOWS_BUILD_DIR)/jni.obj
+WINDOWS_LIBRARY := $(WINDOWS_BUILD_DIR)/kerynth_core.dll
+
 JAVA_SOURCES := \
 	bridge/java/src/main/java/org/kerynth/core/NativeCore.java \
 	bridge/java/src/test/java/org/kerynth/core/NativeCoreSmokeTest.java
 JAVA_TEST_CLASS := $(JAVA_BUILD_DIR)/org/kerynth/core/NativeCoreSmokeTest.class
 
-.PHONY: all native-test java-test test check-exports clean
+.PHONY: all all-platforms linux-native windows-native native-test java-test windows-java-test test check-exports check-windows clean
 
-all: $(SHARED_LIBRARY)
+all: linux-native
 
-$(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
+all-platforms: linux-native windows-native
+
+linux-native: $(LINUX_LIBRARY)
+
+windows-native: $(WINDOWS_LIBRARY)
+
+$(LINUX_BUILD_DIR):
+	mkdir -p $(LINUX_BUILD_DIR)
+
+$(WINDOWS_BUILD_DIR):
+	mkdir -p $(WINDOWS_BUILD_DIR)
 
 $(JAVA_BUILD_DIR):
 	mkdir -p $(JAVA_BUILD_DIR)
 
-$(CORE_OBJECT): $(CORE_ASM_SOURCE) | $(BUILD_DIR)
+$(LINUX_CORE_OBJECT): $(LINUX_CORE_SOURCE) | $(LINUX_BUILD_DIR)
 	$(NASM) -f elf64 -o $@ $<
 
-$(JNI_OBJECT): $(JNI_ASM_SOURCE) | $(BUILD_DIR)
+$(LINUX_JNI_OBJECT): $(LINUX_JNI_SOURCE) | $(LINUX_BUILD_DIR)
 	$(NASM) -f elf64 -o $@ $<
 
-$(SHARED_LIBRARY): $(CORE_OBJECT) $(JNI_OBJECT)
+$(LINUX_LIBRARY): $(LINUX_CORE_OBJECT) $(LINUX_JNI_OBJECT)
 	$(LD) -shared -z noexecstack -soname libkerynth_core.so -o $@ $^
+
+$(WINDOWS_CORE_OBJECT): $(WINDOWS_CORE_SOURCE) | $(WINDOWS_BUILD_DIR)
+	$(NASM) -f win64 -o $@ $<
+
+$(WINDOWS_JNI_OBJECT): $(WINDOWS_JNI_SOURCE) | $(WINDOWS_BUILD_DIR)
+	$(NASM) -f win64 -o $@ $<
+
+$(WINDOWS_LIBRARY): $(WINDOWS_CORE_OBJECT) $(WINDOWS_JNI_OBJECT) $(WINDOWS_DEF_SOURCE)
+	$(MINGW_LD) -shared --entry 0 --dynamicbase --nxcompat -o $@ $(WINDOWS_CORE_OBJECT) $(WINDOWS_JNI_OBJECT) $(WINDOWS_DEF_SOURCE)
 
 $(JAVA_TEST_CLASS): $(JAVA_SOURCES) | $(JAVA_BUILD_DIR)
 	$(JAVAC) --release 17 -d $(JAVA_BUILD_DIR) $(JAVA_SOURCES)
 
-native-test: $(SHARED_LIBRARY)
-	$(PYTHON) tests/test_core.py $(SHARED_LIBRARY)
+native-test: $(LINUX_LIBRARY)
+	$(PYTHON) tests/test_core.py $(LINUX_LIBRARY)
 
-java-test: $(SHARED_LIBRARY) $(JAVA_TEST_CLASS)
-	$(JAVA) -Djava.library.path=$(BUILD_DIR) -cp $(JAVA_BUILD_DIR) org.kerynth.core.NativeCoreSmokeTest
+java-test: $(LINUX_LIBRARY) $(JAVA_TEST_CLASS)
+	$(JAVA) -Djava.library.path=$(LINUX_BUILD_DIR) -cp $(JAVA_BUILD_DIR) org.kerynth.core.NativeCoreSmokeTest
 
-check-exports: $(SHARED_LIBRARY)
-	sh scripts/check-exports.sh $(SHARED_LIBRARY)
+windows-java-test: $(WINDOWS_LIBRARY) $(JAVA_TEST_CLASS)
+	$(JAVA) -Djava.library.path=$(WINDOWS_BUILD_DIR) -cp $(JAVA_BUILD_DIR) org.kerynth.core.NativeCoreSmokeTest
+
+check-exports: $(LINUX_LIBRARY)
+	sh scripts/check-exports.sh $(LINUX_LIBRARY)
+
+check-windows: $(WINDOWS_LIBRARY)
+	sh scripts/check-exports-win.sh $(WINDOWS_LIBRARY)
 
 test: native-test java-test check-exports
 
