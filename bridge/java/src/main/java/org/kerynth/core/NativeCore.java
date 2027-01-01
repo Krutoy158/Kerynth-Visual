@@ -1,5 +1,7 @@
 package org.kerynth.core;
 
+import java.nio.file.Path;
+
 public final class NativeCore {
     public static final int ABI_VERSION = 0x00010000;
     public static final int FEATURE_INTEGER64 = 0x00000001;
@@ -10,7 +12,12 @@ public final class NativeCore {
     public static final int KEY_UNBOUND = 0;
 
     static {
-        System.loadLibrary("kerynth_core");
+        String nativePath = System.getProperty("kerynth.native.path");
+        if (nativePath == null || nativePath.isBlank()) {
+            System.loadLibrary("kerynth_core");
+        } else {
+            System.load(Path.of(nativePath).toAbsolutePath().normalize().toString());
+        }
     }
 
     private NativeCore() {
