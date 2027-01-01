@@ -37,16 +37,28 @@ public final class ModuleManager {
             throw new IllegalStateException("Module ID is already registered: " + moduleId);
         }
 
-        module.onInitialize();
         int status = NativeCore.moduleSetEnabled(moduleId, false);
         if (status != 0) {
             throw new IllegalStateException("Native core rejected module registration: " + moduleId);
         }
+
+        try {
+            module.onInitialize();
+        } catch (RuntimeException | Error exception) {
+            try {
+                module.onShutdown();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+            throw exception;
+        }
+
         modules.put(moduleId, module);
         LOGGER.info("Registered module {} ({})", module.name(), moduleId);
     }
 
     public boolean isEnabled(int moduleId) {
+        ensureOpen();
         requireModule(moduleId);
         return NativeCore.moduleIsEnabled(moduleId);
     }
@@ -73,6 +85,11 @@ public final class ModuleManager {
         } catch (RuntimeException | Error exception) {
             if (enabled) {
                 NativeCore.moduleSetEnabled(moduleId, false);
+                try {
+                    module.onDisable();
+                } catch (RuntimeException | Error cleanupException) {
+                    exception.addSuppressed(cleanupException);
+                }
             }
             throw exception;
         }
@@ -81,6 +98,7 @@ public final class ModuleManager {
     }
 
     public boolean toggle(int moduleId) {
+        ensureOpen();
         return setEnabled(moduleId, !isEnabled(moduleId));
     }
 
@@ -123,7 +141,7 @@ public final class ModuleManager {
             if (NativeCore.moduleIsEnabled(module.id())) {
                 try {
                     setEnabled(module.id(), false);
-                } catch (RuntimeException exception) {
+                } catch (RuntimeException | Error exception) {
                     LOGGER.error("Module {} failed during disable", module.name(), exception);
                     NativeCore.moduleSetEnabled(module.id(), false);
                 }
@@ -144,7 +162,7 @@ public final class ModuleManager {
         LOGGER.error("Module {} failed during {}", module.name(), stage, exception);
         try {
             setEnabled(module.id(), false);
-        } catch (RuntimeException disableException) {
+        } catch (RuntimeException | Error disableException) {
             LOGGER.error("Module {} failed while disabling after an error", module.name(), disableException);
             NativeCore.moduleSetEnabled(module.id(), false);
         }
