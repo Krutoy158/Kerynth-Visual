@@ -10,31 +10,35 @@ Kerynth separates five concerns:
 4. **JVM bridge** — native method boundary between Java and the Assembly core.
 5. **Minecraft adapter and presentation** — mod-loader lifecycle, input events, HUD, ClickGUI, configuration, and permitted visual features.
 
-An x86-64 Linux build is not automatically an x86-64 Windows build. Calling conventions, object formats, symbol rules, and linkers differ. Linux and BSD ELF targets also need separate validation against their respective environments.
+An x86-64 Linux build is not automatically an x86-64 Windows build. Calling conventions, object formats, symbol rules, and linkers differ. Linux uses ELF/System V AMD64; Windows uses PE32+/Microsoft x64 ABI. See the separate ABI specifications.
 
-## Current native ABI
+## Linux native ABI
 
-The first implementation targets Linux x86-64 using the System V AMD64 ABI and ELF shared objects. Public native declarations are in core/include/kerynth_core.h; implementations are in core/arch/x86_64/sysv/core.asm.
+The Linux implementation targets x86-64 System V and ELF shared objects. Public native declarations are in core/include/kerynth_core.h; implementation is in core/arch/x86_64/sysv/core.asm. JNI entry points are in core/bridge/jni/linux_x86_64.asm and use PLT-relative calls for position-independent shared-library linking.
 
-The core provides unsigned 64-bit arithmetic, an atomic 64-bit module-enabled mask, and a 64-entry logical keybind table. Module IDs are slots 0–63. Key code zero means unbound; key codes are opaque 16-bit values interpreted by platform input adapters. If duplicate bindings exist, lookup returns the lowest matching module ID.
+## Windows native ABI
 
-Module-state updates use locked bit-test instructions. Keybind updates use aligned 32-bit memory exchanges. The keybind search is a 64-entry linear scan and is expected to be used on input events, not in a per-frame hot loop.
+The Windows implementation targets x86-64 Microsoft ABI and PE32+ DLLs. The native core is in core/arch/x86_64/win64/core.asm; JNI entry points are in core/bridge/jni/win64.asm. The export definition is maintained in core/bridge/jni/win64/kerynth_core.def. The Windows ABI and JNI register mapping are described in docs/WINDOWS-ABI.md.
 
-These structures are not a module registry and do not load or execute code.
+## Shared core behavior
 
-## Current JNI bridge
+Both native implementations expose the same ABI version, feature flags, unsigned 64-bit arithmetic, atomic 64-module enabled mask, and 64-entry logical keybind table. Module IDs are 0–63. Key code zero means unbound; key codes are opaque 16-bit values interpreted by platform input adapters. Duplicate bindings are permitted and lookup returns the lowest matching module ID.
 
-The Java facade is bridge/java/src/main/java/org/kerynth/core/NativeCore.java. It declares static native methods and loads the shared library by the name kerynth_core.
+The state mask uses atomic bit operations. Keybind writes use aligned 32-bit exchanges. Keybind search is a 64-entry linear scan and belongs on input events, not a per-frame hot loop.
 
-The matching entry points are in core/bridge/jni/linux_x86_64.asm. JNI passes JNIEnv* and jclass before Java method arguments. The Assembly shims adapt those arguments to the native core's System V functions. The shims use PLT-relative transfers for globally visible core symbols, preserving position-independent shared-library linking.
+These structures are primitives, not a module registry; they do not load or execute code.
 
-The standalone Java smoke test proves JVM loading, native calls, unsigned arithmetic behavior, concurrent module-state updates, and keybind lookup. This is a JVM interoperability test, not a Minecraft integration test.
+## JVM bridge
+
+The Java facade is bridge/java/src/main/java/org/kerynth/core/NativeCore.java. It declares static native methods and loads the native library from an explicit path when the Fabric bootstrap supplies one, otherwise through the normal JVM library path.
+
+The standalone Java smoke test verifies native loading, unsigned arithmetic, concurrent module-state updates, and keybind lookup. Linux and Windows use separate Assembly shims matching their platform ABIs.
 
 ## Minecraft integration
 
-Minecraft Java Edition executes on a JVM, but a native library does not automatically receive game lifecycle or render callbacks. A supported loader-facing adapter still needs to be selected and implemented.
+The first game integration target is Fabric for Minecraft 1.21.11 / Java 21. The initial client entry point loads the native runtime, checks ABI compatibility, registers a client key mapping, and renders a diagnostic HUD element.
 
-The next integration step is a minimal supported mod-loader entry point that calls the native library. It should be version-pinned, auditable, and limited to documented client lifecycle, input, and render APIs. No unsupported injection, anti-cheat bypass, or hidden network behavior is part of the design.
+The current Fabric integration is intentionally minimal. A full module lifecycle, settings/profile persistence, ClickGUI, and visual modules remain future work. All visual features must use documented client APIs and remain within the permissions of the game/server environment.
 
 ## Module contract principles
 
@@ -46,5 +50,3 @@ The future module interface must define:
 - Error reporting without process termination.
 - Thread-affinity rules for game/render callbacks.
 - Capability declarations and permission boundaries.
-
-Modules must not silently bypass server rules or anti-cheat systems. Visual features should operate only where permitted.
