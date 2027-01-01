@@ -2,6 +2,7 @@ package org.kerynth.fabric;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -12,19 +13,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import org.kerynth.core.NativeCore;
+import org.kerynth.fabric.module.ModuleManager;
+import org.kerynth.fabric.modules.StatusHudModule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class KerynthClient implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("Kerynth");
     private static final String MOD_ID = "kerynth";
-    private static final int STATUS_HUD_MODULE = 0;
-    private static final int DEFAULT_STATUS_KEY = InputConstants.KEY_J;
     private static final int REQUIRED_FEATURES =
             NativeCore.FEATURE_INTEGER64
                     | NativeCore.FEATURE_MODULE_MASK
                     | NativeCore.FEATURE_MODULE_KEYBINDS;
 
+    private static ModuleManager moduleManager;
     private static KeyMapping toggleStatusHud;
 
     @Override
@@ -32,7 +34,9 @@ public final class KerynthClient implements ClientModInitializer {
         NativeLibraryBootstrap.prepare();
         verifyNativeCore();
 
-        NativeCore.moduleSetEnabled(STATUS_HUD_MODULE, true);
+        moduleManager = new ModuleManager();
+        moduleManager.register(new StatusHudModule());
+        moduleManager.setEnabled(StatusHudModule.ID, true);
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "general")
@@ -42,22 +46,18 @@ public final class KerynthClient implements ClientModInitializer {
                 new KeyMapping(
                         "key.kerynth.toggle_status_hud",
                         InputConstants.Type.KEYSYM,
-                        DEFAULT_STATUS_KEY,
+                        InputConstants.KEY_J,
                         category
                 )
         );
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggleStatusHud.consumeClick()) {
-                boolean enabled = NativeCore.moduleIsEnabled(STATUS_HUD_MODULE);
-                NativeCore.moduleSetEnabled(STATUS_HUD_MODULE, !enabled);
-            }
-        });
+        ClientTickEvents.END_CLIENT_TICK.register(KerynthClient::onClientTick);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> moduleManager.shutdown());
 
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
-                Identifier.fromNamespaceAndPath(MOD_ID, "native_status"),
-                KerynthClient::renderStatusHud
+                Identifier.fromNamespaceAndPath(MOD_ID, "module_hud"),
+                KerynthClient::renderModules
         );
 
         LOGGER.info("Kerynth Visual initialized with native ABI {}", NativeCore.abiVersion());
@@ -80,18 +80,14 @@ public final class KerynthClient implements ClientModInitializer {
         }
     }
 
-    private static void renderStatusHud(GuiGraphics graphics, DeltaTracker tickCounter) {
-        if (!NativeCore.moduleIsEnabled(STATUS_HUD_MODULE)) {
-            return;
+    private static void onClientTick(Minecraft client) {
+        while (toggleStatusHud.consumeClick()) {
+            moduleManager.toggle(StatusHudModule.ID);
         }
+        moduleManager.tick(client);
+    }
 
-        graphics.drawString(
-                Minecraft.getInstance().font,
-                "Kerynth Visual | Native core online",
-                8,
-                8,
-                0xFFFFFFFF,
-                true
-        );
+    private static void renderModules(GuiGraphics graphics, DeltaTracker tickCounter) {
+        moduleManager.render(graphics, tickCounter);
     }
 }
