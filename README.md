@@ -4,7 +4,7 @@
 
 Kerynth is intended to be free software: no paid modules, subscriptions, telemetry, or hidden client-side services. The project is designed around inspectable source code and replaceable platform backends.
 
-> **Development status: early development.** The repository currently contains a small, buildable x86-64 System V native core. It is not yet a Minecraft mod, a launcher, or a playable client. Minecraft integration, the graphical interface, and the remaining platform targets are not implemented.
+> **Development status: early development.** The repository currently contains a small x86-64 System V native core. It is not yet a Minecraft mod, a launcher, or a playable client. Minecraft integration, the graphical interface, and the remaining platform targets are not implemented.
 
 ## Current implementation
 
@@ -12,7 +12,7 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 | --- | --- |
 | x86-64 System V assembly core | Initial API implemented |
 | Linux x86-64 shared-library build | Makefile target implemented |
-| Native-core tests | Python `ctypes` smoke tests implemented |
+| Native-core tests | Python `ctypes` tests implemented |
 | Continuous integration | Linux x86-64 build and test workflow |
 | Minecraft/JVM integration | Not implemented |
 | HUD, visual modules, ClickGUI | Not implemented |
@@ -30,7 +30,7 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 
 ## Build the current native core
 
-Current verified build target: **Linux x86-64, System V ABI, ELF shared library**.
+Current configured build target: **Linux x86-64, System V ABI, ELF shared library**. A target is considered verified after its native build and tests pass in CI.
 
 Requirements:
 
@@ -70,7 +70,7 @@ The initial ABI exposes a deliberately small set of deterministic unsigned 64-bi
 - `kerynth_core_mul_u64()` returns the low 64 bits of the product.
 - `kerynth_core_compare_u64()` returns `-1`, `0`, or `1` for less-than, equal, or greater-than.
 
-The C header under `core/include/` describes the stable calling contract for future JNI/JVM adapters and external test tools. The core itself does not require a C runtime.
+The C header under `core/include/` describes the stable calling contract for future JNI/JVM adapters and external test tools. The exact register contract and arithmetic semantics are documented in [the native ABI specification](docs/NATIVE-ABI.md). The core itself does not require a C runtime.
 
 ## Minecraft integration boundary
 
@@ -80,7 +80,7 @@ Minecraft Java Edition runs on the Java Virtual Machine. A native Assembly libra
 
 Linux will use Flatpak as the preferred distribution route once there is a real application entry point. Optional native packages such as `.deb`, `.rpm`, Arch packages, and Gentoo ebuilds can be added as convenience formats. BSD and macOS need their own tested build and packaging paths; Flatpak does not cover those operating systems.
 
-A CPU architecture is not the same thing as an operating-system target. Each supported combination needs a matching object format, ABI, linker setup, and runtime environment. See [the architecture notes](docs/ARCHITECTURE.md) and [the roadmap](ROADMAP.md).
+A CPU architecture is not the same thing as an operating-system target. Each supported combination needs a matching object format, ABI, linker setup, and runtime environment. See [the architecture notes](docs/ARCHITECTURE.md), [the platform matrix](docs/PLATFORM-MATRIX.md), and [the roadmap](ROADMAP.md).
 
 ## License
 
