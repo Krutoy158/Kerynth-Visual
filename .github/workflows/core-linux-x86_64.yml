@@ -26,6 +26,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes nasm binutils make python3
 
+      - name: Report toolchain
+        run: |
+          nasm -v
+          ld --version
+          java -version
+          python3 --version
+          make --version
+
       - name: Build
         run: make
 
