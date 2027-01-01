@@ -42,21 +42,26 @@ dependencies {
 
 tasks.register('buildNativeCore', Exec) {
     workingDir projectDir
-    commandLine 'make', 'all'
+    commandLine 'make', 'all-platforms'
 
     doFirst {
         String os = System.getProperty('os.name').toLowerCase(Locale.ROOT)
         String arch = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
         if (!os.contains('linux') || !(arch == 'amd64' || arch == 'x86_64')) {
-            throw new GradleException('The packaged native core currently targets Linux x86-64 only.')
+            throw new GradleException('Cross-packaging currently requires a Linux x86-64 build host with NASM and MinGW binutils.')
         }
     }
 }
 
 tasks.register('stageNativeCore', Copy) {
     dependsOn tasks.named('buildNativeCore')
-    from(layout.projectDirectory.file('build/linux-x86_64/libkerynth_core.so'))
-    into(layout.buildDirectory.dir('generated/native-resources/native/linux-x86_64'))
+    into(layout.buildDirectory.dir('generated/native-resources'))
+    from(layout.projectDirectory.file('build/linux-x86_64/libkerynth_core.so')) {
+        into 'native/linux-x86_64'
+    }
+    from(layout.projectDirectory.file('build/windows-x86_64/kerynth_core.dll')) {
+        into 'native/windows-x86_64'
+    }
 }
 
 processResources {
