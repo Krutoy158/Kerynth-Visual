@@ -59,6 +59,7 @@ main:
     call exit
 
 test_abi:
+    sub rsp, 8
     call kerynth_core_abi_version
     cmp eax, 0x00010000
     jne .fail
@@ -66,12 +67,15 @@ test_abi:
     cmp eax, 0x00000007
     jne .fail
     xor eax, eax
+    add rsp, 8
     ret
 .fail:
     mov eax, 1
+    add rsp, 8
     ret
 
 test_arithmetic:
+    sub rsp, 8
     mov edi, 2
     mov esi, 3
     call kerynth_core_add_u64
@@ -121,12 +125,15 @@ test_arithmetic:
     jne .fail
 
     xor eax, eax
+    add rsp, 8
     ret
 .fail:
     mov eax, 1
+    add rsp, 8
     ret
 
 test_module_state:
+    sub rsp, 8
     call kerynth_core_module_reset
     call kerynth_core_module_get_enabled_mask
     test rax, rax
@@ -175,12 +182,15 @@ test_module_state:
     jne .fail
 
     xor eax, eax
+    add rsp, 8
     ret
 .fail:
     mov eax, 1
+    add rsp, 8
     ret
 
 test_keybinds:
+    sub rsp, 8
     xor edi, edi
     mov esi, 87
     call kerynth_core_module_set_keybind
@@ -216,9 +226,11 @@ test_keybinds:
     jne .fail
 
     xor eax, eax
+    add rsp, 8
     ret
 .fail:
     mov eax, 1
+    add rsp, 8
     ret
 
 section .note.GNU-stack noalloc noexec nowrite progbits
