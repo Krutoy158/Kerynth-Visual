@@ -75,7 +75,14 @@ public final class ModuleManager {
             saveConfiguration();
         } catch (RuntimeException | Error exception) {
             NativeCore.moduleSetEnabled(moduleId, false);
+            configStore.setEnabled(moduleId, false);
+            saveConfiguration();
             modules.remove(moduleId);
+            try {
+                module.onDisable();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
             try {
                 module.onShutdown();
             } catch (RuntimeException | Error cleanupException) {
@@ -149,7 +156,7 @@ public final class ModuleManager {
         if (keycode < 0 || keycode > NativeCore.MAX_KEYCODE) {
             return -1;
         }
-        return NativeCore.moduleFindByKeybind(keycode);
+        return NativeCore.moduleFindKeybind(keycode);
     }
 
     public boolean toggle(int moduleId) {
@@ -222,6 +229,8 @@ public final class ModuleManager {
         } catch (RuntimeException | Error disableException) {
             LOGGER.error("Module {} failed while disabling after an error", module.name(), disableException);
             NativeCore.moduleSetEnabled(module.id(), false);
+            configStore.setEnabled(module.id(), false);
+            saveConfiguration();
         }
     }
 
