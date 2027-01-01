@@ -1,0 +1,73 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
+}
+
+group = project.maven_group
+version = project.mod_version
+
+base {
+    archivesName = project.archives_base_name
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDir 'bridge/java/src/main/java'
+        resources.srcDir layout.buildDirectory.dir('generated/native-resources')
+    }
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        kerynth {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+tasks.register('buildNativeCore', Exec) {
+    workingDir projectDir
+    commandLine 'make', 'all'
+
+    doFirst {
+        String os = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+        String arch = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
+        if (!os.contains('linux') || !(arch == 'amd64' || arch == 'x86_64')) {
+            throw new GradleException('The packaged native core currently targets Linux x86-64 only.')
+        }
+    }
+}
+
+tasks.register('stageNativeCore', Copy) {
+    dependsOn tasks.named('buildNativeCore')
+    from(layout.projectDirectory.file('build/linux-x86_64/libkerynth_core.so'))
+    into(layout.buildDirectory.dir('generated/native-resources/native/linux-x86_64'))
+}
+
+processResources {
+    dependsOn tasks.named('stageNativeCore')
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
