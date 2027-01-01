@@ -39,9 +39,16 @@ jobs:
         shell: msys2 {0}
         run: make MINGW_OBJDUMP=objdump check-windows
 
+      - name: Compile Java JNI tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/java-test | Out-Null
+          & "$env:JAVA_HOME\bin\javac.exe" --release 17 -d build/java-test bridge/java/src/main/java/org/kerynth/core/NativeCore.java bridge/java/src/test/java/org/kerynth/core/NativeCoreSmokeTest.java
+
       - name: Run Java JNI tests on Windows
-        shell: msys2 {0}
-        run: make MINGW_LD=ld windows-java-test
+        shell: pwsh
+        run: |
+          & "$env:JAVA_HOME\bin\java.exe" "-Djava.library.path=$env:GITHUB_WORKSPACE\build\windows-x86_64" -cp "$env:GITHUB_WORKSPACE\build\java-test" org.kerynth.core.NativeCoreSmokeTest
 
       - name: Upload native DLL
         uses: actions/upload-artifact@v4
