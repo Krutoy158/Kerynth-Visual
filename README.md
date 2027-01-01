@@ -4,7 +4,7 @@
 
 Kerynth is intended to be free software: no paid modules, subscriptions, telemetry, or hidden client-side services. The project is designed around inspectable source code and replaceable platform backends.
 
-> **Development status: early development.** The repository contains Linux and Windows x86-64 native cores, Java JNI bridges, and a Fabric 1.21.11 client entry point. The first module manager and persistent module configuration are implemented. This is not yet a feature-complete visual client: ClickGUI, profile management, and gameplay visual modules are not implemented.
+> **Development status: early development.** The repository contains Linux and Windows x86-64 native cores, Java JNI bridges, and a Fabric 1.21.11 client entry point. The first module manager, persistent module configuration, and a basic ClickGUI are implemented. This is not yet a feature-complete visual client: profiles and gameplay visual modules are not implemented, and an in-game launch still requires manual verification.
 
 ## Current implementation
 
@@ -14,29 +14,34 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 | Windows x86-64 Microsoft ABI native core | Implemented; DLL build/export and Windows JVM JNI tests pass in CI |
 | Java-to-Assembly JNI bridges | Implemented for Linux and Windows x86-64 |
 | Module state and keybind storage | 64 atomic module slots and 64 logical keybind slots |
-| Fabric integration | Client entry point, diagnostic HUD, and client-side module lifecycle manager for Minecraft 1.21.11 |
+| Fabric integration | Client entry point, diagnostic HUD, module lifecycle manager, and ClickGUI for Minecraft 1.21.11 |
 | Module settings | Enabled state and logical keybind persisted to config |
 | Native library packaging | Linux `.so` and Windows `.dll` staged into the Fabric JAR |
-| Native core tests | NASM test runner plus Python ctypes cross-checks for arithmetic, invalid arguments, concurrency, and keybind lookup |
+| Native core tests | Python ctypes tests for arithmetic, invalid arguments, concurrency, and keybind lookup |
+| JNI integration tests | Java 17 tests on Linux and Windows |
 | Config persistence tests | Defaults, validation, malformed values, keybinds, and reload |
-| Minecraft integration tests | Build-time compile only; in-game launch still needs manual verification |
-| ClickGUI, profiles, visual module suite | Not implemented |
-| Flatpak and native packages | Planned after a runnable app/launcher entry point exists |
+| Fabric CI | Java 21 mod build and JAR inspection; manual in-game verification still needed |
+| Profiles and gameplay visual modules | Not implemented |
+| Flatpak and native packages | Planned after a standalone runnable app/launcher entry point exists |
 | macOS, BSD, x86-32, ARM64, ARM32 | Planned; not yet implemented or verified |
 
 ## Build the Linux native core
 
-Requirements: NASM, GNU binutils, a C compiler/linker, Make, Python 3.9+, and JDK 17+. The primary native API test runner is written in NASM; Python remains as an independent cross-check harness.
+Requirements: NASM, GNU binutils, Make, Python 3.9+, and JDK 17+.
 
 ```sh
 make
 make native-test
 make python-test
+make java-test
+make java-config-test
 make test
 make check-exports
 ```
 
 Output: `build/linux-x86_64/libkerynth_core.so`.
+
+The native core is Assembly. Python is used only as an independent ABI test driver, while Java tests exercise the JNI boundary.
 
 ## Build the Windows native core from Linux
 
@@ -100,20 +105,28 @@ Settings are stored at:
 
 `config/kerynth/modules.properties`
 
-The J key mapping is registered with Minecraft's Controls system. Its current key is synchronized to the native keybind table, and the module manager uses the native lookup to identify the module to toggle. The persisted logical keybind value is updated as the user changes the mapping.
+The J key mapping is registered with Minecraft's Controls system. The module manager synchronizes its current logical key code with the native keybind table.
+
+## ClickGUI
+
+Press **Right Shift** to open the current ClickGUI. It lists registered modules, shows their ON/OFF state, and lets the user toggle them. Changes go through the module manager and are persisted. The screen does not pause the game.
+
+Press **J** to toggle the Native Status HUD directly. Its key mapping is available in Minecraft's Controls menu.
+
+The current GUI is intentionally minimal. A keybind editor, searchable module list, settings panels, draggable HUD layout, and profiles remain future work.
 
 ## Minecraft integration boundary
 
-The Fabric entry point loads the native library, verifies the native ABI and required features, registers a client key mapping, and dispatches module callbacks through the module manager. This is an end-to-end Java-to-Assembly client integration slice, but in-game behavior still needs verification on a real Minecraft installation.
+The Fabric entry point loads the native library, verifies the native ABI and required features, registers client key mappings, and dispatches module callbacks through the module manager. This is an end-to-end Java-to-Assembly client integration slice, but in-game behavior still needs verification on a real Minecraft installation.
 
 Visual modules must only be used in single-player, development environments, or multiplayer environments where the server rules explicitly permit them. The project does not implement anti-cheat bypasses or hidden server-side behavior.
 
 ## Platform strategy
 
-Linux will use Flatpak as the preferred distribution route after a standalone application/launcher entry point exists. Optional native packages such as .deb, .rpm, Arch packages, and Gentoo ebuilds can be added as convenience formats. BSD and macOS need their own tested build and packaging paths; Flatpak does not cover those operating systems.
+Linux will use Flatpak as the preferred distribution route after a standalone application/launcher entry point exists. Optional native packages such as `.deb`, `.rpm`, Arch packages, and Gentoo ebuilds can be added as convenience formats. BSD and macOS need their own tested build and packaging paths; Flatpak does not cover those operating systems.
 
 See [the architecture notes](docs/ARCHITECTURE.md), [the platform matrix](docs/PLATFORM-MATRIX.md), and [the roadmap](ROADMAP.md).
 
 ## License
 
-Kerynth Visual is licensed under GNU GPL-3.0-or-later. See LICENSE.
+Kerynth Visual is licensed under **GNU GPL-3.0-or-later**. See [LICENSE](LICENSE).
