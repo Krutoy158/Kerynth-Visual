@@ -1,4 +1,4 @@
-name: Linux x86-64 native core
+name: Native core and cross-platform builds
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  linux-and-windows-cross-build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -24,23 +24,29 @@ jobs:
       - name: Install native build tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes nasm binutils make python3
+          sudo apt-get install --yes nasm binutils binutils-mingw-w64-x86-64 make python3
 
       - name: Report toolchain
         run: |
           nasm -v
           ld --version
+          x86_64-w64-mingw32-ld --version
           java -version
           python3 --version
           make --version
 
-      - name: Build
-        run: make
+      - name: Build Linux and Windows x86-64 libraries
+        run: make all-platforms
 
-      - name: Run native and JNI tests
+      - name: Run Linux native and JNI tests
         run: make test
 
-      - name: Inspect shared library
+      - name: Verify Windows DLL exports
+        run: make check-windows
+
+      - name: Inspect binary formats
         run: |
           file build/linux-x86_64/libkerynth_core.so
+          file build/windows-x86_64/kerynth_core.dll
           readelf -h build/linux-x86_64/libkerynth_core.so
+          x86_64-w64-mingw32-objdump -p build/windows-x86_64/kerynth_core.dll
