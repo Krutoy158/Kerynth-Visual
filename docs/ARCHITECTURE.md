@@ -26,7 +26,7 @@ Both native implementations expose the same ABI version, feature flags, unsigned
 
 The state mask uses atomic bit operations. Keybind writes use aligned 32-bit exchanges. Keybind search is a 64-entry linear scan and belongs on input events, not a per-frame hot loop.
 
-These structures are primitives, not a module registry; they do not load or execute code.
+These structures are primitives, not a native module registry; they do not load or execute code.
 
 ## JVM bridge
 
@@ -36,13 +36,27 @@ The standalone Java smoke test verifies native loading, unsigned arithmetic, con
 
 ## Minecraft integration
 
-The first game integration target is Fabric for Minecraft 1.21.11 / Java 21. The initial client entry point loads the native runtime, checks ABI compatibility, registers a client key mapping, and renders a diagnostic HUD element.
+The first game integration target is Fabric for Minecraft 1.21.11 / Java 21. The client entry point loads the native runtime, checks ABI compatibility, registers a client key mapping, and dispatches through the module manager.
 
-The current Fabric integration is intentionally minimal. A full module lifecycle, settings/profile persistence, ClickGUI, and visual modules remain future work. All visual features must use documented client APIs and remain within the permissions of the game/server environment.
+## Client module manager
+
+The client-side Java module contract is in src/client/java/org/kerynth/fabric/module/KerynthModule.java. Implementations have a fixed ID, name, and lifecycle callbacks:
+
+- Initialize.
+- Enable and disable.
+- Client tick.
+- HUD render.
+- Shutdown.
+
+The manager keeps module instances in Java and uses the native 64-bit mask for enabled state. The native keybind table stores logical key codes; platform input events are translated by the Fabric key mapping. A module that throws during tick or HUD rendering is disabled and logged.
+
+Module settings are stored in config/kerynth/modules.properties. The file uses Java Properties and is saved through a temporary file followed by an atomic replace where the filesystem supports it. Enabled state is not overwritten during normal client shutdown, so user preferences survive restarts.
+
+The current implementation contains one module: the Native Status HUD. ClickGUI, dynamic module loading, profiles, and game-specific visual features are not implemented.
 
 ## Module contract principles
 
-The future module interface must define:
+The future module ABI must define:
 
 - ABI version and compatibility policy.
 - Explicit initialization and shutdown.
