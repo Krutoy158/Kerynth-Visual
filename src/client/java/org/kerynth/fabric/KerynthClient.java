@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -34,9 +35,10 @@ public final class KerynthClient implements ClientModInitializer {
         NativeLibraryBootstrap.prepare();
         verifyNativeCore();
 
-        moduleManager = new ModuleManager();
+        moduleManager = new ModuleManager(
+                FabricLoader.getInstance().getConfigDir().resolve("kerynth").resolve("modules.properties")
+        );
         moduleManager.register(new StatusHudModule());
-        moduleManager.setEnabled(StatusHudModule.ID, true);
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "general")
@@ -81,8 +83,18 @@ public final class KerynthClient implements ClientModInitializer {
     }
 
     private static void onClientTick(Minecraft client) {
+        int keycode = toggleStatusHud.getKey().getValue();
+        if (keycode >= NativeCore.KEY_UNBOUND && keycode <= NativeCore.MAX_KEYCODE) {
+            if (moduleManager.getKeybind(StatusHudModule.ID) != keycode) {
+                moduleManager.setKeybind(StatusHudModule.ID, keycode);
+            }
+        }
+
         while (toggleStatusHud.consumeClick()) {
-            moduleManager.toggle(StatusHudModule.ID);
+            int moduleId = moduleManager.findByKeybind(keycode);
+            if (moduleId >= 0) {
+                moduleManager.toggle(moduleId);
+            }
         }
         moduleManager.tick(client);
     }
