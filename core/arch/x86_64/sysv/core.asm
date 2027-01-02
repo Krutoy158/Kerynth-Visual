@@ -25,13 +25,19 @@ global kerynth_core_event_pop
 global kerynth_core_event_count
 global kerynth_core_event_dropped
 global kerynth_core_event_reset
+global kerynth_core_input_key_down
+global kerynth_core_input_key_up
+global kerynth_core_input_is_down
+global kerynth_core_input_consume_pressed
+global kerynth_core_input_consume_released
+global kerynth_core_input_reset
 
 kerynth_core_abi_version:
-    mov eax, 0x00030000
+    mov eax, 0x00040000
     ret
 
 kerynth_core_feature_flags:
-    mov eax, 0x0000001f
+    mov eax, 0x0000003f
     ret
 
 kerynth_core_add_u64:
@@ -331,6 +337,99 @@ kerynth_core_event_reset:
     mov byte [rel event_lock], 0
     ret
 
+
+kerynth_core_input_key_down:
+    test edi, edi
+    jz .input_key_down_invalid
+    cmp edi, 0xffff
+    ja .input_key_down_invalid
+    mov edi, edi
+    lock bts qword [rel input_down], rdi
+    jc .input_key_down_repeat
+    lock bts qword [rel input_pressed], rdi
+    mov eax, 1
+    ret
+.input_key_down_repeat:
+    xor eax, eax
+    ret
+.input_key_down_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_input_key_up:
+    test edi, edi
+    jz .input_key_up_invalid
+    cmp edi, 0xffff
+    ja .input_key_up_invalid
+    mov edi, edi
+    lock btr qword [rel input_down], rdi
+    jnc .input_key_up_redundant
+    lock bts qword [rel input_released], rdi
+    mov eax, 1
+    ret
+.input_key_up_redundant:
+    xor eax, eax
+    ret
+.input_key_up_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_input_is_down:
+    test edi, edi
+    jz .input_is_down_invalid
+    cmp edi, 0xffff
+    ja .input_is_down_invalid
+    mov edi, edi
+    bt qword [rel input_down], rdi
+    setc al
+    movzx eax, al
+    ret
+.input_is_down_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_input_consume_pressed:
+    test edi, edi
+    jz .input_consume_pressed_invalid
+    cmp edi, 0xffff
+    ja .input_consume_pressed_invalid
+    mov edi, edi
+    lock btr qword [rel input_pressed], rdi
+    setc al
+    movzx eax, al
+    ret
+.input_consume_pressed_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_input_consume_released:
+    test edi, edi
+    jz .input_consume_released_invalid
+    cmp edi, 0xffff
+    ja .input_consume_released_invalid
+    mov edi, edi
+    lock btr qword [rel input_released], rdi
+    setc al
+    movzx eax, al
+    ret
+.input_consume_released_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_input_reset:
+    xor ecx, ecx
+.input_reset_loop:
+    xor eax, eax
+    xchg qword [rel input_down+rcx*8], rax
+    xor eax, eax
+    xchg qword [rel input_pressed+rcx*8], rax
+    xor eax, eax
+    xchg qword [rel input_released+rcx*8], rax
+    inc ecx
+    cmp ecx, 1024
+    jb .input_reset_loop
+    ret
+
 section .bss align=8
 registered_mask:
     resq 1
@@ -352,3 +451,10 @@ event_dropped:
 alignb 8
 event_buffer:
     resq 256
+alignb 8
+input_down:
+    resq 1024
+input_pressed:
+    resq 1024
+input_released:
+    resq 1024

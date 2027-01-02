@@ -48,7 +48,19 @@ for symbol in \
     Java_org_kerynth_core_NativeCore_eventPoll \
     Java_org_kerynth_core_NativeCore_eventCount \
     Java_org_kerynth_core_NativeCore_eventDropped \
-    Java_org_kerynth_core_NativeCore_eventReset
+    Java_org_kerynth_core_NativeCore_eventReset \
+    kerynth_core_input_key_down \
+    kerynth_core_input_key_up \
+    kerynth_core_input_is_down \
+    kerynth_core_input_consume_pressed \
+    kerynth_core_input_consume_released \
+    kerynth_core_input_reset \
+    Java_org_kerynth_core_NativeCore_inputKeyDown \
+    Java_org_kerynth_core_NativeCore_inputKeyUp \
+    Java_org_kerynth_core_NativeCore_inputIsDown \
+    Java_org_kerynth_core_NativeCore_inputConsumePressed \
+    Java_org_kerynth_core_NativeCore_inputConsumeReleased \
+    Java_org_kerynth_core_NativeCore_inputReset \
 do
     if ! printf '%s\n' "$exports" | grep -Fxq "$symbol"; then
         printf 'Missing exported symbol: %s\n' "$symbol" >&2

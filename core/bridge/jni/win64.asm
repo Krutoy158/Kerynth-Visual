@@ -25,6 +25,12 @@ global Java_org_kerynth_core_NativeCore_eventPoll
 global Java_org_kerynth_core_NativeCore_eventCount
 global Java_org_kerynth_core_NativeCore_eventDropped
 global Java_org_kerynth_core_NativeCore_eventReset
+global Java_org_kerynth_core_NativeCore_inputKeyDown
+global Java_org_kerynth_core_NativeCore_inputKeyUp
+global Java_org_kerynth_core_NativeCore_inputIsDown
+global Java_org_kerynth_core_NativeCore_inputConsumePressed
+global Java_org_kerynth_core_NativeCore_inputConsumeReleased
+global Java_org_kerynth_core_NativeCore_inputReset
 
 extern kerynth_core_abi_version
 extern kerynth_core_feature_flags
@@ -48,6 +54,12 @@ extern kerynth_core_event_pop
 extern kerynth_core_event_count
 extern kerynth_core_event_dropped
 extern kerynth_core_event_reset
+extern kerynth_core_input_key_down
+extern kerynth_core_input_key_up
+extern kerynth_core_input_is_down
+extern kerynth_core_input_consume_pressed
+extern kerynth_core_input_consume_released
+extern kerynth_core_input_reset
 
 Java_org_kerynth_core_NativeCore_abiVersion:
     jmp kerynth_core_abi_version
@@ -146,3 +158,26 @@ Java_org_kerynth_core_NativeCore_eventDropped:
 
 Java_org_kerynth_core_NativeCore_eventReset:
     jmp kerynth_core_event_reset
+
+Java_org_kerynth_core_NativeCore_inputKeyDown:
+    mov ecx, r8d
+    jmp kerynth_core_input_key_down
+
+Java_org_kerynth_core_NativeCore_inputKeyUp:
+    mov ecx, r8d
+    jmp kerynth_core_input_key_up
+
+Java_org_kerynth_core_NativeCore_inputIsDown:
+    mov ecx, r8d
+    jmp kerynth_core_input_is_down
+
+Java_org_kerynth_core_NativeCore_inputConsumePressed:
+    mov ecx, r8d
+    jmp kerynth_core_input_consume_pressed
+
+Java_org_kerynth_core_NativeCore_inputConsumeReleased:
+    mov ecx, r8d
+    jmp kerynth_core_input_consume_released
+
+Java_org_kerynth_core_NativeCore_inputReset:
+    jmp kerynth_core_input_reset
