@@ -31,6 +31,7 @@ public final class ModuleManager {
 
         NativeCore.resetModules();
         NativeCore.eventReset();
+        NativeCore.inputReset();
     }
 
     public void register(KerynthModule module) {
@@ -262,6 +263,8 @@ public final class ModuleManager {
 
         saveConfiguration();
         NativeCore.resetModules();
+        NativeCore.eventReset();
+        NativeCore.inputReset();
         closed = true;
         modules.clear();
     }

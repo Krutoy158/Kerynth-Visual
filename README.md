@@ -15,6 +15,7 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 | Java-to-Assembly JNI bridges | Implemented for Linux and Windows x86-64 |
 | Module state and keybind storage | 64-slot native module registry, atomic enabled-state mask, and 64 logical keybind slots |
 | Native event engine | 256-entry thread-safe FIFO ring queue with overflow accounting and JNI access |
+| Native input state engine | 65,535 key codes tracked through down/pressed/released bitsets and atomic transitions |
 | Fabric integration | Client entry point, diagnostic HUD, module lifecycle manager, and ClickGUI for Minecraft 1.21.11 |
 | Module settings | Enabled state and logical keybind persisted to config |
 | Native library packaging | Linux `.so` and Windows `.dll` staged into the Fabric JAR |
@@ -86,12 +87,13 @@ The current core exposes:
 - Reset the enabled-state and registration masks and clear all 64 keybind slots.
 - Atomic module registration/unregistration, registration queries, and a 64-bit registered-module snapshot. Unregistering clears the module's enabled bit and keybind.
 - A bounded 256-entry native event queue with FIFO order, multi-thread-safe push/pop, and a dropped-event counter.
+- A native input state engine for key codes 1–65,535, with separate down, pressed-edge, and released-edge bitsets. Key transitions and edge consumption are atomic.
 - Atomic assignment of one 16-bit logical key code to each module slot.
 - Keybind lookup; if multiple modules share a key code, the lowest module ID is returned.
 
-Logical key codes are platform-neutral values supplied by an input adapter. Zero means unbound. Events use a packed 64-bit value: 16-bit type, 16-bit code, and 32-bit payload. Event type zero is reserved as the empty sentinel; type and code values above 16 bits are rejected. A full queue rejects the new event and increments the dropped-event counter. The Minecraft adapter posts key-down events, while the module manager drains a bounded snapshot and dispatches callbacks on the client thread.
+Logical key codes are platform-neutral values supplied by an input adapter. Zero means unbound. The input state engine accepts codes 1–65,535; key-down/key-up return 1 for a state transition, 0 for no transition, and -1 for an invalid code. Pressed/released edge queries consume their bit exactly once. Events use a packed 64-bit value: 16-bit type, 16-bit code, and 32-bit payload. Event type zero is reserved as the empty sentinel; type and code values above 16 bits are rejected. A full queue rejects the new event and increments the dropped-event counter. The Minecraft adapter posts key-down events, while the module manager drains a bounded snapshot and dispatches callbacks on the client thread.
 
-The Assembly core owns module IDs, registration state, enabled-state bits, logical keybinds, and the bounded native event queue. It does not load arbitrary code. Java retains only Minecraft-facing module objects and invokes their lifecycle, tick, and HUD callbacks because those callbacks use Minecraft/Fabric JVM types.
+The Assembly core owns module IDs, registration state, enabled-state bits, logical keybinds, the bounded native event queue, and all keyboard state bitsets. It does not load arbitrary code. Java retains only Minecraft-facing module objects and invokes their lifecycle, tick, and HUD callbacks because those callbacks use Minecraft/Fabric JVM types.
 
 ## Client modules and configuration
 

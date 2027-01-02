@@ -10,7 +10,8 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Add atomic 64-slot logical keybind storage and lookup.
 - [x] Add Linux x86-64 System V core and JNI bridge.
 - [x] Add Windows x86-64 Microsoft ABI core and JNI bridge.
-- [ ] Add a bounded 256-entry Assembly event queue with Linux and Windows JNI entry points.
+- [x] Add a bounded 256-entry Assembly event queue with Linux and Windows JNI entry points.
+- [ ] Add an Assembly input state engine for down/pressed/released transitions and JNI access.
 - [x] Add native ABI tests and Linux CI.
 - [x] Add JVM-to-Assembly JNI smoke tests.
 - [x] Add Windows DLL export and Windows JVM JNI tests.

@@ -29,11 +29,13 @@ public final class KerynthClient implements ClientModInitializer {
                     | NativeCore.FEATURE_MODULE_MASK
                     | NativeCore.FEATURE_MODULE_KEYBINDS
                     | NativeCore.FEATURE_MODULE_REGISTRY
-                    | NativeCore.FEATURE_EVENT_QUEUE;
+                    | NativeCore.FEATURE_EVENT_QUEUE
+                    | NativeCore.FEATURE_INPUT_STATE;
 
     private static ModuleManager moduleManager;
     private static KeyMapping toggleStatusHud;
     private static KeyMapping openClickGui;
+    private static int statusHudInputKeycode = NativeCore.KEY_UNBOUND;
 
     @Override
     public void onInitializeClient() {
@@ -104,12 +106,24 @@ public final class KerynthClient implements ClientModInitializer {
         if (moduleManager.getKeybind(StatusHudModule.ID) != keycode) {
             moduleManager.setKeybind(StatusHudModule.ID, keycode);
         }
+        if (statusHudInputKeycode != keycode) {
+            if (statusHudInputKeycode != NativeCore.KEY_UNBOUND) {
+                NativeCore.inputKeyUp(statusHudInputKeycode);
+            }
+            statusHudInputKeycode = keycode;
+        }
 
         while (toggleStatusHud.consumeClick()) {
+            if (keycode == NativeCore.KEY_UNBOUND || NativeCore.inputKeyDown(keycode) != 1) {
+                continue;
+            }
             int status = NativeCore.eventPush(NativeCore.EVENT_KEY_DOWN, keycode, 1);
             if (status != 0) {
                 LOGGER.warn("Native input event was rejected: status={}, dropped={}", status, NativeCore.eventDropped());
             }
+        }
+        if (keycode != NativeCore.KEY_UNBOUND && !toggleStatusHud.isDown()) {
+            NativeCore.inputKeyUp(keycode);
         }
 
         moduleManager.dispatchNativeEvents();

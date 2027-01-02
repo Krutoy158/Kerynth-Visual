@@ -3,6 +3,7 @@ package org.kerynth.core;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class NativeCoreSmokeTest {
     private static void require(boolean condition, String message) {
@@ -13,7 +14,7 @@ public final class NativeCoreSmokeTest {
 
     private static void testArithmetic() {
         require(NativeCore.abiVersion() == NativeCore.ABI_VERSION, "ABI version");
-        require(NativeCore.featureFlags() == 31, "feature flags");
+        require(NativeCore.featureFlags() == 63, "feature flags");
         require(NativeCore.addU64(2L, 3L) == 5L, "addition");
         require(NativeCore.addU64(-1L, 1L) == 0L, "addition wraparound");
         require(NativeCore.subU64(7L, 2L) == 5L, "subtraction");
@@ -178,6 +179,75 @@ public final class NativeCoreSmokeTest {
         require(NativeCore.eventDropped() == 0, "event reset clears overflow count");
     }
 
+    private static void testInputState() throws InterruptedException {
+        NativeCore.inputReset();
+        require(NativeCore.inputKeyDown(0) == -1, "reject unbound key down");
+        require(NativeCore.inputKeyUp(0) == -1, "reject unbound key up");
+        require(NativeCore.inputIsDown(0) == -1, "reject unbound key state");
+        require(NativeCore.inputConsumePressed(0) == -1, "reject unbound pressed query");
+        require(NativeCore.inputConsumeReleased(0) == -1, "reject unbound released query");
+        require(NativeCore.inputKeyDown(NativeCore.INPUT_KEY_COUNT) == -1, "reject oversized key down");
+        require(NativeCore.inputKeyUp(NativeCore.INPUT_KEY_COUNT) == -1, "reject oversized key up");
+
+        int keycode = NativeCore.MAX_KEYCODE;
+        require(NativeCore.inputIsDown(keycode) == 0, "key starts up");
+        require(NativeCore.inputKeyDown(keycode) == 1, "key down transition");
+        require(NativeCore.inputIsDown(keycode) == 1, "key down state");
+        require(NativeCore.inputKeyDown(keycode) == 0, "repeated key down");
+        require(NativeCore.inputConsumePressed(keycode) == 1, "consume pressed edge");
+        require(NativeCore.inputConsumePressed(keycode) == 0, "pressed edge consumed once");
+        require(NativeCore.inputKeyUp(keycode) == 1, "key up transition");
+        require(NativeCore.inputIsDown(keycode) == 0, "key up state");
+        require(NativeCore.inputKeyUp(keycode) == 0, "repeated key up");
+        require(NativeCore.inputConsumeReleased(keycode) == 1, "consume released edge");
+        require(NativeCore.inputConsumeReleased(keycode) == 0, "released edge consumed once");
+
+        require(NativeCore.inputKeyDown(91) == 1, "set key state before reset");
+        NativeCore.inputReset();
+        require(NativeCore.inputIsDown(91) == 0, "input reset clears down state");
+        require(NativeCore.inputConsumePressed(91) == 0, "input reset clears pressed state");
+        require(NativeCore.inputConsumeReleased(91) == 0, "input reset clears released state");
+
+        AtomicInteger downTransitions = new AtomicInteger();
+        List<Thread> downWorkers = new ArrayList<>();
+        for (int index = 0; index < 64; index++) {
+            downWorkers.add(new Thread(() -> {
+                if (NativeCore.inputKeyDown(320) == 1) {
+                    downTransitions.incrementAndGet();
+                }
+            }));
+        }
+        for (Thread worker : downWorkers) {
+            worker.start();
+        }
+        for (Thread worker : downWorkers) {
+            worker.join();
+        }
+        require(downTransitions.get() == 1, "single concurrent key down transition");
+        require(NativeCore.inputIsDown(320) == 1, "concurrent key state");
+        require(NativeCore.inputConsumePressed(320) == 1, "concurrent pressed edge");
+
+        AtomicInteger upTransitions = new AtomicInteger();
+        List<Thread> upWorkers = new ArrayList<>();
+        for (int index = 0; index < 64; index++) {
+            upWorkers.add(new Thread(() -> {
+                if (NativeCore.inputKeyUp(320) == 1) {
+                    upTransitions.incrementAndGet();
+                }
+            }));
+        }
+        for (Thread worker : upWorkers) {
+            worker.start();
+        }
+        for (Thread worker : upWorkers) {
+            worker.join();
+        }
+        require(upTransitions.get() == 1, "single concurrent key up transition");
+        require(NativeCore.inputIsDown(320) == 0, "concurrent key release state");
+        require(NativeCore.inputConsumeReleased(320) == 1, "concurrent released edge");
+        NativeCore.inputReset();
+    }
+
     private static void testKeybinds() throws InterruptedException {
         for (int id = 0; id < NativeCore.MAX_MODULES; id++) {
             require(NativeCore.moduleSetKeybind(id, NativeCore.KEY_UNBOUND) == 0, "clear keybind");
@@ -218,6 +288,7 @@ public final class NativeCoreSmokeTest {
         testModuleMask();
         testNativeRegistry();
         testEventQueue();
+        testInputState();
         testKeybinds();
         System.out.println("Kerynth JNI bridge tests passed");
     }

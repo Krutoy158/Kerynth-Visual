@@ -49,12 +49,17 @@ def load_library(path: pathlib.Path) -> ctypes.CDLL:
     library.kerynth_core_event_count.restype = ctypes.c_uint32
     library.kerynth_core_event_dropped.restype = ctypes.c_uint32
     library.kerynth_core_event_reset.restype = None
+    for name in ("input_key_down", "input_key_up", "input_is_down", "input_consume_pressed", "input_consume_released"):
+        function = getattr(library, f"kerynth_core_{name}")
+        function.argtypes = (ctypes.c_uint32,)
+        function.restype = ctypes.c_int32
+    library.kerynth_core_input_reset.restype = None
     return library
 
 
 def test_arithmetic(core: ctypes.CDLL) -> None:
-    assert core.kerynth_core_abi_version() == 0x00030000
-    assert core.kerynth_core_feature_flags() == 0x0000001f
+    assert core.kerynth_core_abi_version() == 0x00040000
+    assert core.kerynth_core_feature_flags() == 0x0000003f
     assert core.kerynth_core_add_u64(2, 3) == 5
     assert core.kerynth_core_add_u64(MASK64, 1) == 0
     assert core.kerynth_core_sub_u64(7, 2) == 5
@@ -213,6 +218,65 @@ def test_event_queue(core: ctypes.CDLL) -> None:
     assert core.kerynth_core_event_dropped() == 0
 
 
+def test_input_state(core: ctypes.CDLL) -> None:
+    core.kerynth_core_input_reset()
+    assert core.kerynth_core_input_key_down(0) == -1
+    assert core.kerynth_core_input_key_up(0) == -1
+    assert core.kerynth_core_input_is_down(0) == -1
+    assert core.kerynth_core_input_consume_pressed(0) == -1
+    assert core.kerynth_core_input_consume_released(0) == -1
+    assert core.kerynth_core_input_key_down(0x10000) == -1
+    assert core.kerynth_core_input_key_up(0x10000) == -1
+
+    keycode = MAX_KEYCODE
+    assert core.kerynth_core_input_is_down(keycode) == 0
+    assert core.kerynth_core_input_key_down(keycode) == 1
+    assert core.kerynth_core_input_is_down(keycode) == 1
+    assert core.kerynth_core_input_key_down(keycode) == 0
+    assert core.kerynth_core_input_consume_pressed(keycode) == 1
+    assert core.kerynth_core_input_consume_pressed(keycode) == 0
+    assert core.kerynth_core_input_key_up(keycode) == 1
+    assert core.kerynth_core_input_is_down(keycode) == 0
+    assert core.kerynth_core_input_key_up(keycode) == 0
+    assert core.kerynth_core_input_consume_released(keycode) == 1
+    assert core.kerynth_core_input_consume_released(keycode) == 0
+
+    assert core.kerynth_core_input_key_down(91) == 1
+    core.kerynth_core_input_reset()
+    assert core.kerynth_core_input_is_down(91) == 0
+    assert core.kerynth_core_input_consume_pressed(91) == 0
+    assert core.kerynth_core_input_consume_released(91) == 0
+
+    down_results = []
+    down_workers = [
+        threading.Thread(target=lambda: down_results.append(core.kerynth_core_input_key_down(320)))
+        for _ in range(64)
+    ]
+    for worker in down_workers:
+        worker.start()
+    for worker in down_workers:
+        worker.join()
+    assert down_results.count(1) == 1
+    assert down_results.count(0) == 63
+    assert core.kerynth_core_input_is_down(320) == 1
+    assert core.kerynth_core_input_consume_pressed(320) == 1
+
+    up_results = []
+    up_workers = [
+        threading.Thread(target=lambda: up_results.append(core.kerynth_core_input_key_up(320)))
+        for _ in range(64)
+    ]
+    for worker in up_workers:
+        worker.start()
+    for worker in up_workers:
+        worker.join()
+    assert up_results.count(1) == 1
+    assert up_results.count(0) == 63
+    assert core.kerynth_core_input_is_down(320) == 0
+    assert core.kerynth_core_input_consume_released(320) == 1
+    core.kerynth_core_input_reset()
+
+
 def test_module_keybinds(core: ctypes.CDLL) -> None:
     for module_id in range(MODULE_COUNT):
         assert core.kerynth_core_module_set_keybind(module_id, 0) == 0
@@ -258,6 +322,7 @@ def main() -> int:
     test_module_mask(core)
     test_native_registry(core)
     test_event_queue(core)
+    test_input_state(core)
     test_module_keybinds(core)
     print("Kerynth native core tests passed")
     return 0

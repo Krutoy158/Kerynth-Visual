@@ -3,12 +3,13 @@ package org.kerynth.core;
 import java.nio.file.Path;
 
 public final class NativeCore {
-    public static final int ABI_VERSION = 0x00030000;
+    public static final int ABI_VERSION = 0x00040000;
     public static final int FEATURE_INTEGER64 = 0x00000001;
     public static final int FEATURE_MODULE_MASK = 0x00000002;
     public static final int FEATURE_MODULE_KEYBINDS = 0x00000004;
     public static final int FEATURE_MODULE_REGISTRY = 0x00000008;
     public static final int FEATURE_EVENT_QUEUE = 0x00000010;
+    public static final int FEATURE_INPUT_STATE = 0x00000020;
     public static final int EVENT_QUEUE_CAPACITY = 256;
     public static final int EVENT_NONE = 0;
     public static final int EVENT_KEY_DOWN = 1;
@@ -17,6 +18,7 @@ public final class NativeCore {
     public static final int MAX_MODULES = 64;
     public static final int MAX_KEYCODE = 0xffff;
     public static final int KEY_UNBOUND = 0;
+    public static final int INPUT_KEY_COUNT = 65536;
 
     static {
         String nativePath = System.getProperty("kerynth.native.path");
@@ -73,6 +75,18 @@ public final class NativeCore {
     public static native int eventDropped();
 
     public static native void eventReset();
+
+    public static native int inputKeyDown(int keycode);
+
+    public static native int inputKeyUp(int keycode);
+
+    public static native int inputIsDown(int keycode);
+
+    public static native int inputConsumePressed(int keycode);
+
+    public static native int inputConsumeReleased(int keycode);
+
+    public static native void inputReset();
 
     public static int eventType(long event) {
         return (int) ((event >>> 48) & 0xffffL);
