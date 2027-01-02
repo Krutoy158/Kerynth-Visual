@@ -338,7 +338,7 @@ module_keybinds:
     resd 64
 event_lock:
     resb 1
-align 4
+alignb 4
 event_head:
     resd 1
 event_tail:
@@ -347,6 +347,6 @@ event_count:
     resd 1
 event_dropped:
     resd 1
-align 8
+alignb 8
 event_buffer:
     resq 256
