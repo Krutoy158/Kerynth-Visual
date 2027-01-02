@@ -17,10 +17,11 @@
 extern "C" {
 #endif
 
-#define KERYNTH_CORE_ABI_VERSION 0x00010000u
+#define KERYNTH_CORE_ABI_VERSION 0x00020000u
 #define KERYNTH_CORE_FEATURE_INTEGER64 0x00000001u
 #define KERYNTH_CORE_FEATURE_MODULE_MASK 0x00000002u
 #define KERYNTH_CORE_FEATURE_MODULE_KEYBINDS 0x00000004u
+#define KERYNTH_CORE_FEATURE_MODULE_REGISTRY 0x00000008u
 #define KERYNTH_CORE_MAX_MODULES 64u
 #define KERYNTH_CORE_MAX_KEYCODE 0xffffu
 #define KERYNTH_CORE_KEY_UNBOUND 0u
@@ -49,6 +50,10 @@ KERYNTH_API void kerynth_core_module_reset(void);
 KERYNTH_API int32_t kerynth_core_module_set_keybind(uint32_t module_id, uint32_t keycode);
 KERYNTH_API int32_t kerynth_core_module_get_keybind(uint32_t module_id);
 KERYNTH_API int32_t kerynth_core_module_find_keybind(uint32_t keycode);
+KERYNTH_API int32_t kerynth_core_module_register(uint32_t module_id);
+KERYNTH_API int32_t kerynth_core_module_unregister(uint32_t module_id);
+KERYNTH_API uint32_t kerynth_core_module_is_registered(uint32_t module_id);
+KERYNTH_API uint64_t kerynth_core_module_get_registered_mask(void);
 
 #ifdef __cplusplus
 }
