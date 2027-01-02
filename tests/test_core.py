@@ -54,7 +54,7 @@ def load_library(path: pathlib.Path) -> ctypes.CDLL:
 
 def test_arithmetic(core: ctypes.CDLL) -> None:
     assert core.kerynth_core_abi_version() == 0x00030000
-    assert core.kerynth_core_feature_flags() == 0x0000000f
+    assert core.kerynth_core_feature_flags() == 0x0000001f
     assert core.kerynth_core_add_u64(2, 3) == 5
     assert core.kerynth_core_add_u64(MASK64, 1) == 0
     assert core.kerynth_core_sub_u64(7, 2) == 5
