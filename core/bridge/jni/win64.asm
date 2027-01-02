@@ -16,6 +16,10 @@ global Java_org_kerynth_core_NativeCore_resetModules
 global Java_org_kerynth_core_NativeCore_moduleSetKeybind
 global Java_org_kerynth_core_NativeCore_moduleGetKeybind
 global Java_org_kerynth_core_NativeCore_moduleFindByKeybind
+global Java_org_kerynth_core_NativeCore_moduleRegister
+global Java_org_kerynth_core_NativeCore_moduleUnregister
+global Java_org_kerynth_core_NativeCore_moduleIsRegistered
+global Java_org_kerynth_core_NativeCore_moduleRegisteredMask
 
 extern kerynth_core_abi_version
 extern kerynth_core_feature_flags
@@ -30,6 +34,10 @@ extern kerynth_core_module_reset
 extern kerynth_core_module_set_keybind
 extern kerynth_core_module_get_keybind
 extern kerynth_core_module_find_keybind
+extern kerynth_core_module_register
+extern kerynth_core_module_unregister
+extern kerynth_core_module_is_registered
+extern kerynth_core_module_get_registered_mask
 
 Java_org_kerynth_core_NativeCore_abiVersion:
     jmp kerynth_core_abi_version
@@ -95,3 +103,18 @@ Java_org_kerynth_core_NativeCore_moduleGetKeybind:
 Java_org_kerynth_core_NativeCore_moduleFindByKeybind:
     mov ecx, r8d
     jmp kerynth_core_module_find_keybind
+
+Java_org_kerynth_core_NativeCore_moduleRegister:
+    mov ecx, r8d
+    jmp kerynth_core_module_register
+
+Java_org_kerynth_core_NativeCore_moduleUnregister:
+    mov ecx, r8d
+    jmp kerynth_core_module_unregister
+
+Java_org_kerynth_core_NativeCore_moduleIsRegistered:
+    mov ecx, r8d
+    jmp kerynth_core_module_is_registered
+
+Java_org_kerynth_core_NativeCore_moduleRegisteredMask:
+    jmp kerynth_core_module_get_registered_mask
