@@ -11,7 +11,7 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Add Linux x86-64 System V core and JNI bridge.
 - [x] Add Windows x86-64 Microsoft ABI core and JNI bridge.
 - [x] Add a bounded 256-entry Assembly event queue with Linux and Windows JNI entry points.
-- [ ] Add an Assembly input state engine for down/pressed/released transitions and JNI access.
+- [x] Add an Assembly input state engine for down/pressed/released transitions and JNI access.
 - [x] Add native ABI tests and Linux CI.
 - [x] Add JVM-to-Assembly JNI smoke tests.
 - [x] Add Windows DLL export and Windows JVM JNI tests.
@@ -32,7 +32,7 @@ A milestone is complete only after its implementation and tests are merged.
 - [x] Add native library extraction and ABI/feature checks.
 - [x] Add a diagnostic HUD element.
 - [x] Add a client key mapping to toggle the HUD module.
-- [ ] Route key-down events through the native FIFO queue before Java module dispatch.
+- [x] Route key-down and key-up transitions through the native FIFO queue before Java module dispatch.
 - [x] Add client module lifecycle, tick, render, and shutdown callbacks.
 - [x] Persist module enabled state and keybind configuration.
 - [x] Add a minimal ClickGUI module list with runtime toggles.
