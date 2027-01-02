@@ -3,10 +3,11 @@ package org.kerynth.core;
 import java.nio.file.Path;
 
 public final class NativeCore {
-    public static final int ABI_VERSION = 0x00010000;
+    public static final int ABI_VERSION = 0x00020000;
     public static final int FEATURE_INTEGER64 = 0x00000001;
     public static final int FEATURE_MODULE_MASK = 0x00000002;
     public static final int FEATURE_MODULE_KEYBINDS = 0x00000004;
+    public static final int FEATURE_MODULE_REGISTRY = 0x00000008;
     public static final int MAX_MODULES = 64;
     public static final int MAX_KEYCODE = 0xffff;
     public static final int KEY_UNBOUND = 0;
@@ -48,4 +49,12 @@ public final class NativeCore {
     public static native int moduleGetKeybind(int moduleId);
 
     public static native int moduleFindByKeybind(int keycode);
+
+    public static native int moduleRegister(int moduleId);
+
+    public static native int moduleUnregister(int moduleId);
+
+    public static native boolean moduleIsRegistered(int moduleId);
+
+    public static native long moduleRegisteredMask();
 }
