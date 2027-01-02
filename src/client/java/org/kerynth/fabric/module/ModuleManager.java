@@ -46,6 +46,9 @@ public final class ModuleManager {
         if (modules.containsKey(moduleId)) {
             throw new IllegalStateException("Module ID is already registered: " + moduleId);
         }
+        if (NativeCore.moduleRegister(moduleId) != 0) {
+            throw new IllegalStateException("Native core rejected module registration: " + moduleId);
+        }
 
         int keybind = configStore.getKeybind(moduleId, module.defaultKeybind());
         if (NativeCore.moduleSetKeybind(moduleId, keybind) != 0) {
@@ -60,6 +63,7 @@ public final class ModuleManager {
             } catch (RuntimeException | Error cleanupException) {
                 exception.addSuppressed(cleanupException);
             }
+            NativeCore.moduleUnregister(moduleId);
             throw exception;
         }
 
@@ -88,6 +92,7 @@ public final class ModuleManager {
             } catch (RuntimeException | Error cleanupException) {
                 exception.addSuppressed(cleanupException);
             }
+            NativeCore.moduleUnregister(moduleId);
             throw exception;
         }
 
@@ -219,6 +224,7 @@ public final class ModuleManager {
             } catch (RuntimeException | Error exception) {
                 LOGGER.error("Module {} failed during shutdown", module.name(), exception);
             }
+            NativeCore.moduleUnregister(module.id());
         }
 
         saveConfiguration();
