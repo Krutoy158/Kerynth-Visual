@@ -31,7 +31,7 @@ kerynth_core_abi_version:
     ret
 
 kerynth_core_feature_flags:
-    mov eax, 0x0000000f
+    mov eax, 0x0000001f
     ret
 
 kerynth_core_add_u64:
@@ -152,6 +152,10 @@ kerynth_core_module_register:
 
 .module_register_duplicate:
     mov eax, -2
+    ret
+
+.module_register_invalid:
+    mov eax, -1
     ret
 
 kerynth_core_module_unregister:
