@@ -26,6 +26,9 @@ public interface KerynthModule {
     default void onDisable() {
     }
 
+    default void onNativeEvent(int type, int code, int value) {
+    }
+
     default void onClientTick(Minecraft client) {
     }
 

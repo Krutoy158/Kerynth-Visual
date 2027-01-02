@@ -13,7 +13,7 @@ public final class NativeCoreSmokeTest {
 
     private static void testArithmetic() {
         require(NativeCore.abiVersion() == NativeCore.ABI_VERSION, "ABI version");
-        require(NativeCore.featureFlags() == 15, "feature flags");
+        require(NativeCore.featureFlags() == 31, "feature flags");
         require(NativeCore.addU64(2L, 3L) == 5L, "addition");
         require(NativeCore.addU64(-1L, 1L) == 0L, "addition wraparound");
         require(NativeCore.subU64(7L, 2L) == 5L, "subtraction");
@@ -96,6 +96,82 @@ public final class NativeCoreSmokeTest {
         NativeCore.resetModules();
     }
 
+    private static void testEventQueue() throws InterruptedException {
+        NativeCore.eventReset();
+        require(NativeCore.eventCount() == 0, "empty event queue");
+        require(NativeCore.eventDropped() == 0, "empty event overflow count");
+        require(NativeCore.eventPush(NativeCore.EVENT_NONE, 1, 1) == -1, "reject empty event type");
+        require(NativeCore.eventPush(NativeCore.EVENT_KEY_DOWN, 65536, 1) == -1, "reject oversized event code");
+
+        for (int index = 0; index < NativeCore.EVENT_QUEUE_CAPACITY; index++) {
+            require(NativeCore.eventPush(NativeCore.EVENT_KEY_DOWN, index, index * 3) == 0, "enqueue event");
+        }
+        require(NativeCore.eventCount() == NativeCore.EVENT_QUEUE_CAPACITY, "full event queue");
+        require(NativeCore.eventPush(NativeCore.EVENT_KEY_UP, 7, 9) == -2, "reject event overflow");
+        require(NativeCore.eventDropped() == 1, "count event overflow");
+
+        for (int index = 0; index < NativeCore.EVENT_QUEUE_CAPACITY; index++) {
+            long event = NativeCore.eventPoll();
+            require(NativeCore.eventType(event) == NativeCore.EVENT_KEY_DOWN, "event type");
+            require(NativeCore.eventCode(event) == index, "FIFO event code");
+            require(NativeCore.eventValue(event) == index * 3, "event payload");
+        }
+        require(NativeCore.eventPoll() == 0L, "empty event sentinel");
+
+        for (int index = 0; index < 192; index++) {
+            require(NativeCore.eventPush(NativeCore.EVENT_KEY_UP, index, -index) == 0, "enqueue wraparound setup");
+        }
+        for (int index = 0; index < 128; index++) {
+            long event = NativeCore.eventPoll();
+            require(NativeCore.eventCode(event) == index, "wraparound initial dequeue");
+        }
+        for (int index = 0; index < 128; index++) {
+            require(NativeCore.eventPush(NativeCore.EVENT_CUSTOM, index, index + 1000) == 0, "enqueue wraparound tail");
+        }
+        require(NativeCore.eventCount() == 192, "wraparound queue count");
+        for (int index = 128; index < 192; index++) {
+            long event = NativeCore.eventPoll();
+            require(NativeCore.eventType(event) == NativeCore.EVENT_KEY_UP, "wraparound retained event type");
+            require(NativeCore.eventCode(event) == index, "wraparound retained event order");
+        }
+        for (int index = 0; index < 128; index++) {
+            long event = NativeCore.eventPoll();
+            require(NativeCore.eventType(event) == NativeCore.EVENT_CUSTOM, "wraparound new event type");
+            require(NativeCore.eventCode(event) == index, "wraparound new event order");
+        }
+        require(NativeCore.eventCount() == 0, "drained event queue");
+
+        NativeCore.eventReset();
+        List<Thread> workers = new ArrayList<>();
+        for (int index = 0; index < 64; index++) {
+            final int eventCode = index;
+            workers.add(new Thread(() ->
+                    require(NativeCore.eventPush(NativeCore.EVENT_CUSTOM, eventCode, eventCode + 10) == 0,
+                            "concurrent event enqueue")));
+        }
+        for (Thread worker : workers) {
+            worker.start();
+        }
+        for (Thread worker : workers) {
+            worker.join();
+        }
+        require(NativeCore.eventCount() == 64, "concurrent event count");
+        boolean[] seen = new boolean[64];
+        for (int index = 0; index < 64; index++) {
+            long event = NativeCore.eventPoll();
+            int code = NativeCore.eventCode(event);
+            require(NativeCore.eventType(event) == NativeCore.EVENT_CUSTOM, "concurrent event type");
+            require(code >= 0 && code < seen.length && !seen[code], "concurrent event uniqueness");
+            require(NativeCore.eventValue(event) == code + 10, "concurrent event payload");
+            seen[code] = true;
+        }
+        for (boolean value : seen) {
+            require(value, "concurrent event coverage");
+        }
+        NativeCore.eventReset();
+        require(NativeCore.eventDropped() == 0, "event reset clears overflow count");
+    }
+
     private static void testKeybinds() throws InterruptedException {
         for (int id = 0; id < NativeCore.MAX_MODULES; id++) {
             require(NativeCore.moduleSetKeybind(id, NativeCore.KEY_UNBOUND) == 0, "clear keybind");
@@ -135,6 +211,7 @@ public final class NativeCoreSmokeTest {
         testArithmetic();
         testModuleMask();
         testNativeRegistry();
+        testEventQueue();
         testKeybinds();
         System.out.println("Kerynth JNI bridge tests passed");
     }

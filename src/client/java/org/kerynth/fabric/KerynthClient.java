@@ -27,7 +27,9 @@ public final class KerynthClient implements ClientModInitializer {
     private static final int REQUIRED_FEATURES =
             NativeCore.FEATURE_INTEGER64
                     | NativeCore.FEATURE_MODULE_MASK
-                    | NativeCore.FEATURE_MODULE_KEYBINDS;
+                    | NativeCore.FEATURE_MODULE_KEYBINDS
+                    | NativeCore.FEATURE_MODULE_REGISTRY
+                    | NativeCore.FEATURE_EVENT_QUEUE;
 
     private static ModuleManager moduleManager;
     private static KeyMapping toggleStatusHud;
@@ -104,11 +106,13 @@ public final class KerynthClient implements ClientModInitializer {
         }
 
         while (toggleStatusHud.consumeClick()) {
-            int moduleId = moduleManager.findByKeybind(keycode);
-            if (moduleId >= 0) {
-                moduleManager.toggle(moduleId);
+            int status = NativeCore.eventPush(NativeCore.EVENT_KEY_DOWN, keycode, 1);
+            if (status != 0) {
+                LOGGER.warn("Native input event was rejected: status={}, dropped={}", status, NativeCore.eventDropped());
             }
         }
+
+        moduleManager.dispatchNativeEvents();
 
         while (openClickGui.consumeClick()) {
             client.setScreen(new ClickGuiScreen(moduleManager));

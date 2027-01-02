@@ -43,11 +43,17 @@ def load_library(path: pathlib.Path) -> ctypes.CDLL:
     library.kerynth_core_module_is_registered.argtypes = (ctypes.c_uint32,)
     library.kerynth_core_module_is_registered.restype = ctypes.c_uint32
     library.kerynth_core_module_get_registered_mask.restype = ctypes.c_uint64
+    library.kerynth_core_event_push.argtypes = (ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32)
+    library.kerynth_core_event_push.restype = ctypes.c_int32
+    library.kerynth_core_event_pop.restype = ctypes.c_uint64
+    library.kerynth_core_event_count.restype = ctypes.c_uint32
+    library.kerynth_core_event_dropped.restype = ctypes.c_uint32
+    library.kerynth_core_event_reset.restype = None
     return library
 
 
 def test_arithmetic(core: ctypes.CDLL) -> None:
-    assert core.kerynth_core_abi_version() == 0x00010000
+    assert core.kerynth_core_abi_version() == 0x00030000
     assert core.kerynth_core_feature_flags() == 0x0000000f
     assert core.kerynth_core_add_u64(2, 3) == 5
     assert core.kerynth_core_add_u64(MASK64, 1) == 0
@@ -135,6 +141,70 @@ def test_native_registry(core: ctypes.CDLL) -> None:
     core.kerynth_core_module_reset()
 
 
+def test_event_queue(core: ctypes.CDLL) -> None:
+    core.kerynth_core_event_reset()
+    assert core.kerynth_core_event_count() == 0
+    assert core.kerynth_core_event_dropped() == 0
+    assert core.kerynth_core_event_push(0, 1, 1) == -1
+    assert core.kerynth_core_event_push(1, 0x10000, 1) == -1
+
+    for index in range(256):
+        assert core.kerynth_core_event_push(1, index, index * 3) == 0
+    assert core.kerynth_core_event_count() == 256
+    assert core.kerynth_core_event_push(2, 7, 9) == -2
+    assert core.kerynth_core_event_dropped() == 1
+
+    for index in range(256):
+        event = core.kerynth_core_event_pop()
+        assert event >> 48 == 1
+        assert (event >> 32) & 0xffff == index
+        assert event & 0xffffffff == index * 3
+    assert core.kerynth_core_event_pop() == 0
+    assert core.kerynth_core_event_count() == 0
+
+    for index in range(192):
+        assert core.kerynth_core_event_push(2, index, (-index) & 0xffffffff) == 0
+    for index in range(128):
+        event = core.kerynth_core_event_pop()
+        assert (event >> 32) & 0xffff == index
+    for index in range(128):
+        assert core.kerynth_core_event_push(0x8000, index, index + 1000) == 0
+    for index in range(128, 192):
+        event = core.kerynth_core_event_pop()
+        assert event >> 48 == 2
+        assert (event >> 32) & 0xffff == index
+    for index in range(128):
+        event = core.kerynth_core_event_pop()
+        assert event >> 48 == 0x8000
+        assert (event >> 32) & 0xffff == index
+        assert event & 0xffffffff == index + 1000
+    assert core.kerynth_core_event_count() == 0
+
+    core.kerynth_core_event_reset()
+    workers = [
+        threading.Thread(target=core.kerynth_core_event_push, args=(0x8000, index, index + 10))
+        for index in range(64)
+    ]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    assert core.kerynth_core_event_count() == 64
+    seen = set()
+    for _ in range(64):
+        event = core.kerynth_core_event_pop()
+        event_type = event >> 48
+        event_code = (event >> 32) & 0xffff
+        event_value = event & 0xffffffff
+        assert event_type == 0x8000
+        assert event_code not in seen
+        assert event_value == event_code + 10
+        seen.add(event_code)
+    assert seen == set(range(64))
+    core.kerynth_core_event_reset()
+    assert core.kerynth_core_event_dropped() == 0
+
+
 def test_module_keybinds(core: ctypes.CDLL) -> None:
     for module_id in range(MODULE_COUNT):
         assert core.kerynth_core_module_set_keybind(module_id, 0) == 0
@@ -179,6 +249,7 @@ def main() -> int:
     test_arithmetic(core)
     test_module_mask(core)
     test_native_registry(core)
+    test_event_queue(core)
     test_module_keybinds(core)
     print("Kerynth native core tests passed")
     return 0

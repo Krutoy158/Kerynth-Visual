@@ -22,9 +22,11 @@ The Windows implementation targets x86-64 Microsoft ABI and PE32+ DLLs. The nati
 
 ## Shared core behavior
 
-Both native implementations expose the same ABI version, feature flags, unsigned 64-bit arithmetic, atomic 64-module registration mask, atomic 64-module enabled mask, and 64-entry logical keybind table. Module IDs are 0–63. Key code zero means unbound; key codes are opaque 16-bit values interpreted by platform input adapters. Duplicate bindings are permitted and lookup returns the lowest matching module ID.
+Both native implementations expose the same ABI version, feature flags, unsigned 64-bit arithmetic, atomic 64-module registration mask, atomic 64-module enabled mask, 64-entry logical keybind table, and a bounded event queue. Module IDs are 0–63. Key code zero means unbound; key codes are opaque 16-bit values interpreted by platform input adapters. Duplicate bindings are permitted and lookup returns the lowest matching module ID.
 
 The state mask uses atomic bit operations. Keybind writes use aligned 32-bit exchanges. Keybind search is a 64-entry linear scan and belongs on input events, not a per-frame hot loop.
+
+The event queue has 256 fixed slots and stores each event as a packed 64-bit value: type in bits 63–48, code in bits 47–32, and payload in bits 31–0. Type zero is reserved for the empty-pop sentinel. Producers and consumers serialize short queue mutations through a native spin lock; the queue preserves FIFO order and rejects new events when full while incrementing a dropped-event counter. The queue does not allocate memory and does not call Minecraft APIs.
 
 The Assembly registry owns module IDs, registration state, enabled-state bits, and logical keybinds. It does not load arbitrary code. Java retains module objects and invokes lifecycle, tick, and HUD callbacks because those callbacks consume Minecraft/Fabric JVM objects.
 
@@ -32,7 +34,7 @@ The Assembly registry owns module IDs, registration state, enabled-state bits, a
 
 The Java facade is `bridge/java/src/main/java/org/kerynth/core/NativeCore.java`. It declares static native methods and loads the native library from an explicit path when the Fabric bootstrap supplies one, otherwise through the normal JVM library path.
 
-The standalone Java smoke test verifies native loading, unsigned arithmetic, concurrent module-state updates, and keybind lookup. Linux and Windows use separate Assembly shims matching their platform ABIs.
+The standalone Java smoke test verifies native loading, unsigned arithmetic, concurrent module-state updates, keybind lookup, event FIFO order, wraparound, overflow accounting, and concurrent producers. Linux and Windows use separate Assembly shims matching their platform ABIs.
 
 ## Minecraft integration
 
@@ -44,11 +46,12 @@ The client-side Java module contract is in `src/client/java/org/kerynth/fabric/m
 
 - Initialize.
 - Enable and disable.
+- Native event dispatch.
 - Client tick.
 - HUD render.
 - Shutdown.
 
-The manager keeps only Minecraft-facing module instances in Java. Registration, enabled-state bits, and keybind storage/lookup are owned by the Assembly core. Fabric key mappings supply logical key values; Java dispatches callbacks to registered module objects. A module that throws during tick or HUD rendering is disabled and logged.
+The manager keeps only Minecraft-facing module instances in Java. Registration, enabled-state bits, and keybind storage/lookup are owned by the Assembly core. Fabric key mappings supply logical key values and post key-down records to the native queue; the module manager drains the queue on the client thread and dispatches callbacks to registered module objects. A module that throws during tick or HUD rendering is disabled and logged.
 
 Module settings are stored in `config/kerynth/modules.properties`. The file uses Java Properties and is saved through a temporary file followed by an atomic replace where the filesystem supports it. Enabled state is not overwritten during normal client shutdown, so user preferences survive restarts.
 

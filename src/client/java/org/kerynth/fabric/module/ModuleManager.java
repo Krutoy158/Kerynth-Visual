@@ -30,9 +30,7 @@ public final class ModuleManager {
         }
 
         NativeCore.resetModules();
-        for (int moduleId = 0; moduleId < NativeCore.MAX_MODULES; moduleId++) {
-            NativeCore.moduleSetKeybind(moduleId, NativeCore.KEY_UNBOUND);
-        }
+        NativeCore.eventReset();
     }
 
     public void register(KerynthModule module) {
@@ -52,6 +50,7 @@ public final class ModuleManager {
 
         int keybind = configStore.getKeybind(moduleId, module.defaultKeybind());
         if (NativeCore.moduleSetKeybind(moduleId, keybind) != 0) {
+            NativeCore.moduleUnregister(moduleId);
             throw new IllegalStateException("Native core rejected module keybind: " + moduleId);
         }
 
@@ -172,6 +171,40 @@ public final class ModuleManager {
     public boolean toggle(int moduleId) {
         ensureOpen();
         return setEnabled(moduleId, !isEnabled(moduleId));
+    }
+
+    public void dispatchNativeEvents() {
+        ensureOpen();
+        int pendingEvents = NativeCore.eventCount();
+        for (int index = 0; index < pendingEvents; index++) {
+            long event = NativeCore.eventPoll();
+            if (event == 0L) {
+                break;
+            }
+
+            int type = NativeCore.eventType(event);
+            int code = NativeCore.eventCode(event);
+            int value = NativeCore.eventValue(event);
+
+            if (type == NativeCore.EVENT_KEY_DOWN && value != 0) {
+                int moduleId = findByKeybind(code);
+                if (moduleId >= 0) {
+                    toggle(moduleId);
+                }
+            }
+
+            for (KerynthModule module : List.copyOf(modules.values())) {
+                if (!NativeCore.moduleIsEnabled(module.id())) {
+                    continue;
+                }
+
+                try {
+                    module.onNativeEvent(type, code, value);
+                } catch (RuntimeException exception) {
+                    disableAfterFailure(module, "native event", exception);
+                }
+            }
+        }
     }
 
     public void tick(Minecraft client) {
