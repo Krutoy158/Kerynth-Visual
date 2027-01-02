@@ -20,6 +20,11 @@ global Java_org_kerynth_core_NativeCore_moduleRegister
 global Java_org_kerynth_core_NativeCore_moduleUnregister
 global Java_org_kerynth_core_NativeCore_moduleIsRegistered
 global Java_org_kerynth_core_NativeCore_moduleRegisteredMask
+global Java_org_kerynth_core_NativeCore_eventPush
+global Java_org_kerynth_core_NativeCore_eventPoll
+global Java_org_kerynth_core_NativeCore_eventCount
+global Java_org_kerynth_core_NativeCore_eventDropped
+global Java_org_kerynth_core_NativeCore_eventReset
 
 extern kerynth_core_abi_version
 extern kerynth_core_feature_flags
@@ -37,6 +42,11 @@ extern kerynth_core_module_register
 extern kerynth_core_module_unregister
 extern kerynth_core_module_is_registered
 extern kerynth_core_module_get_registered_mask
+extern kerynth_core_event_push
+extern kerynth_core_event_pop
+extern kerynth_core_event_count
+extern kerynth_core_event_dropped
+extern kerynth_core_event_reset
 
 Java_org_kerynth_core_NativeCore_abiVersion:
     jmp kerynth_core_abi_version wrt ..plt
@@ -119,3 +129,21 @@ Java_org_kerynth_core_NativeCore_moduleIsRegistered:
 
 Java_org_kerynth_core_NativeCore_moduleRegisteredMask:
     jmp kerynth_core_module_get_registered_mask wrt ..plt
+
+Java_org_kerynth_core_NativeCore_eventPush:
+    mov edi, edx
+    mov esi, ecx
+    mov edx, r8d
+    jmp kerynth_core_event_push wrt ..plt
+
+Java_org_kerynth_core_NativeCore_eventPoll:
+    jmp kerynth_core_event_pop wrt ..plt
+
+Java_org_kerynth_core_NativeCore_eventCount:
+    jmp kerynth_core_event_count wrt ..plt
+
+Java_org_kerynth_core_NativeCore_eventDropped:
+    jmp kerynth_core_event_dropped wrt ..plt
+
+Java_org_kerynth_core_NativeCore_eventReset:
+    jmp kerynth_core_event_reset wrt ..plt

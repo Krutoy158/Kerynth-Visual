@@ -17,12 +17,18 @@
 extern "C" {
 #endif
 
-#define KERYNTH_CORE_ABI_VERSION 0x00020000u
+#define KERYNTH_CORE_ABI_VERSION 0x00030000u
 #define KERYNTH_CORE_FEATURE_INTEGER64 0x00000001u
 #define KERYNTH_CORE_FEATURE_MODULE_MASK 0x00000002u
 #define KERYNTH_CORE_FEATURE_MODULE_KEYBINDS 0x00000004u
 #define KERYNTH_CORE_FEATURE_MODULE_REGISTRY 0x00000008u
+#define KERYNTH_CORE_FEATURE_EVENT_QUEUE 0x00000010u
 #define KERYNTH_CORE_MAX_MODULES 64u
+#define KERYNTH_CORE_EVENT_CAPACITY 256u
+#define KERYNTH_CORE_EVENT_NONE 0u
+#define KERYNTH_CORE_EVENT_KEY_DOWN 1u
+#define KERYNTH_CORE_EVENT_KEY_UP 2u
+#define KERYNTH_CORE_EVENT_CUSTOM 0x8000u
 #define KERYNTH_CORE_MAX_KEYCODE 0xffffu
 #define KERYNTH_CORE_KEY_UNBOUND 0u
 
@@ -54,6 +60,11 @@ KERYNTH_API int32_t kerynth_core_module_register(uint32_t module_id);
 KERYNTH_API int32_t kerynth_core_module_unregister(uint32_t module_id);
 KERYNTH_API uint32_t kerynth_core_module_is_registered(uint32_t module_id);
 KERYNTH_API uint64_t kerynth_core_module_get_registered_mask(void);
+KERYNTH_API int32_t kerynth_core_event_push(uint32_t type, uint32_t code, uint32_t value);
+KERYNTH_API uint64_t kerynth_core_event_pop(void);
+KERYNTH_API uint32_t kerynth_core_event_count(void);
+KERYNTH_API uint32_t kerynth_core_event_dropped(void);
+KERYNTH_API void kerynth_core_event_reset(void);
 
 #ifdef __cplusplus
 }

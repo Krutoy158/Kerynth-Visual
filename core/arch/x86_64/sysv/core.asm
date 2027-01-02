@@ -20,9 +20,14 @@ global kerynth_core_module_register
 global kerynth_core_module_unregister
 global kerynth_core_module_is_registered
 global kerynth_core_module_get_registered_mask
+global kerynth_core_event_push
+global kerynth_core_event_pop
+global kerynth_core_event_count
+global kerynth_core_event_dropped
+global kerynth_core_event_reset
 
 kerynth_core_abi_version:
-    mov eax, 0x00010000
+    mov eax, 0x00030000
     ret
 
 kerynth_core_feature_flags:
@@ -103,6 +108,13 @@ kerynth_core_module_reset:
     xchg qword [rel module_mask], rax
     xor eax, eax
     xchg qword [rel registered_mask], rax
+    xor r8d, r8d
+    lea r9, [rel module_keybinds]
+.module_reset_keybind_loop:
+    mov dword [r9+r8*4], 0
+    inc r8d
+    cmp r8d, 64
+    jb .module_reset_keybind_loop
     ret
 
 kerynth_core_module_set_keybind:
@@ -133,44 +145,44 @@ kerynth_core_module_get_keybind:
 
 kerynth_core_module_register:
     cmp edi, 63
-    ja .registry_invalid
+    ja .module_register_invalid
     lock bts qword [rel registered_mask], rdi
-    jc .registry_duplicate
+    jc .module_register_duplicate
     xor eax, eax
     ret
 
-.registry_duplicate:
+.module_register_duplicate:
     mov eax, -2
     ret
 
 kerynth_core_module_unregister:
     cmp edi, 63
-    ja .registry_invalid
+    ja .module_unregister_invalid
     lock btr qword [rel registered_mask], rdi
-    jnc .registry_missing
+    jnc .module_unregister_missing
     lock btr qword [rel module_mask], rdi
     lea rdx, [rel module_keybinds]
     mov dword [rdx+rdi*4], 0
     xor eax, eax
     ret
 
-.registry_missing:
+.module_unregister_missing:
     mov eax, -2
     ret
 
-.registry_invalid:
+.module_unregister_invalid:
     mov eax, -1
     ret
 
 kerynth_core_module_is_registered:
     cmp edi, 63
-    ja .registry_not_registered
+    ja .module_is_registered_invalid
     bt qword [rel registered_mask], rdi
     setc al
     movzx eax, al
     ret
 
-.registry_not_registered:
+.module_is_registered_invalid:
     xor eax, eax
     ret
 
@@ -202,6 +214,117 @@ kerynth_core_module_find_keybind:
     mov eax, -1
     ret
 
+
+kerynth_core_event_push:
+    test edi, edi
+    jz .event_push_invalid
+    cmp edi, 0xffff
+    ja .event_push_invalid
+    cmp esi, 0xffff
+    ja .event_push_invalid
+.event_push_lock:
+    mov al, 1
+    xchg byte [rel event_lock], al
+    test al, al
+    jz .event_push_locked
+    pause
+    jmp .event_push_lock
+.event_push_locked:
+    cmp dword [rel event_count], 256
+    jae .event_push_full
+    mov r8d, dword [rel event_tail]
+    mov eax, edi
+    shl rax, 48
+    mov ecx, esi
+    shl rcx, 32
+    or rax, rcx
+    mov ecx, edx
+    or rax, rcx
+    lea r9, [rel event_buffer]
+    mov qword [r9+r8*8], rax
+    inc r8d
+    and r8d, 255
+    mov dword [rel event_tail], r8d
+    inc dword [rel event_count]
+    mov byte [rel event_lock], 0
+    xor eax, eax
+    ret
+.event_push_full:
+    inc dword [rel event_dropped]
+    mov byte [rel event_lock], 0
+    mov eax, -2
+    ret
+.event_push_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_event_pop:
+.event_pop_lock:
+    mov al, 1
+    xchg byte [rel event_lock], al
+    test al, al
+    jz .event_pop_locked
+    pause
+    jmp .event_pop_lock
+.event_pop_locked:
+    cmp dword [rel event_count], 0
+    je .event_pop_empty
+    mov r8d, dword [rel event_head]
+    lea r9, [rel event_buffer]
+    mov rax, qword [r9+r8*8]
+    inc r8d
+    and r8d, 255
+    mov dword [rel event_head], r8d
+    dec dword [rel event_count]
+    mov byte [rel event_lock], 0
+    ret
+.event_pop_empty:
+    mov byte [rel event_lock], 0
+    xor eax, eax
+    ret
+
+kerynth_core_event_count:
+.event_count_lock:
+    mov al, 1
+    xchg byte [rel event_lock], al
+    test al, al
+    jz .event_count_locked
+    pause
+    jmp .event_count_lock
+.event_count_locked:
+    mov eax, dword [rel event_count]
+    mov byte [rel event_lock], 0
+    ret
+
+kerynth_core_event_dropped:
+.event_dropped_lock:
+    mov al, 1
+    xchg byte [rel event_lock], al
+    test al, al
+    jz .event_dropped_locked
+    pause
+    jmp .event_dropped_lock
+.event_dropped_locked:
+    mov eax, dword [rel event_dropped]
+    mov byte [rel event_lock], 0
+    ret
+
+kerynth_core_event_reset:
+.event_reset_lock:
+    mov al, 1
+    xchg byte [rel event_lock], al
+    test al, al
+    jz .event_reset_locked
+    pause
+    jmp .event_reset_lock
+.event_reset_locked:
+    mov dword [rel event_head], 0
+    mov dword [rel event_tail], 0
+    mov dword [rel event_count], 0
+    mov dword [rel event_dropped], 0
+    mov byte [rel event_lock], 0
+    ret
+
 section .bss align=8
 registered_mask:
     resq 1
@@ -209,3 +332,17 @@ module_mask:
     resq 1
 module_keybinds:
     resd 64
+event_lock:
+    resb 1
+align 4
+event_head:
+    resd 1
+event_tail:
+    resd 1
+event_count:
+    resd 1
+event_dropped:
+    resd 1
+align 8
+event_buffer:
+    resq 256
