@@ -36,6 +36,13 @@ def load_library(path: pathlib.Path) -> ctypes.CDLL:
     library.kerynth_core_module_get_keybind.restype = ctypes.c_int32
     library.kerynth_core_module_find_keybind.argtypes = (ctypes.c_uint32,)
     library.kerynth_core_module_find_keybind.restype = ctypes.c_int32
+    library.kerynth_core_module_register.argtypes = (ctypes.c_uint32,)
+    library.kerynth_core_module_register.restype = ctypes.c_int32
+    library.kerynth_core_module_unregister.argtypes = (ctypes.c_uint32,)
+    library.kerynth_core_module_unregister.restype = ctypes.c_int32
+    library.kerynth_core_module_is_registered.argtypes = (ctypes.c_uint32,)
+    library.kerynth_core_module_is_registered.restype = ctypes.c_uint32
+    library.kerynth_core_module_get_registered_mask.restype = ctypes.c_uint64
     return library
 
 
@@ -109,6 +116,25 @@ def test_module_mask(core: ctypes.CDLL) -> None:
     core.kerynth_core_module_reset()
 
 
+def test_native_registry(core: ctypes.CDLL) -> None:
+    core.kerynth_core_module_reset()
+    assert core.kerynth_core_module_get_registered_mask() == 0
+    assert core.kerynth_core_module_register(0) == 0
+    assert core.kerynth_core_module_register(63) == 0
+    assert core.kerynth_core_module_register(0) == -2
+    assert core.kerynth_core_module_is_registered(0) == 1
+    assert core.kerynth_core_module_is_registered(63) == 1
+    assert core.kerynth_core_module_get_registered_mask() == (1 << 63) | 1
+    assert core.kerynth_core_module_register(64) == -1
+    assert core.kerynth_core_module_unregister(1) == -2
+    assert core.kerynth_core_module_unregister(0) == 0
+    assert core.kerynth_core_module_is_registered(0) == 0
+    assert core.kerynth_core_module_get_registered_mask() == (1 << 63)
+    assert core.kerynth_core_module_unregister(63) == 0
+    assert core.kerynth_core_module_get_registered_mask() == 0
+    core.kerynth_core_module_reset()
+
+
 def test_module_keybinds(core: ctypes.CDLL) -> None:
     for module_id in range(MODULE_COUNT):
         assert core.kerynth_core_module_set_keybind(module_id, 0) == 0
@@ -152,6 +178,7 @@ def main() -> int:
     core = load_library(pathlib.Path(sys.argv[1]))
     test_arithmetic(core)
     test_module_mask(core)
+    test_native_registry(core)
     test_module_keybinds(core)
     print("Kerynth native core tests passed")
     return 0
