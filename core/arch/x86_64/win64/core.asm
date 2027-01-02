@@ -16,6 +16,10 @@ global kerynth_core_module_reset
 global kerynth_core_module_set_keybind
 global kerynth_core_module_get_keybind
 global kerynth_core_module_find_keybind
+global kerynth_core_module_register
+global kerynth_core_module_unregister
+global kerynth_core_module_is_registered
+global kerynth_core_module_get_registered_mask
 
 kerynth_core_abi_version:
     mov eax, 0x00010000
@@ -97,6 +101,7 @@ kerynth_core_module_get_enabled_mask:
 kerynth_core_module_reset:
     xor eax, eax
     xchg qword [rel module_mask], rax
+    xchg qword [rel registered_mask], rax
     ret
 
 kerynth_core_module_set_keybind:
@@ -122,6 +127,53 @@ kerynth_core_module_get_keybind:
 
 .keybind_get_invalid:
     mov eax, -1
+    ret
+
+kerynth_core_module_register:
+    cmp ecx, 63
+    ja .registry_invalid
+    lock bts qword [rel registered_mask], rcx
+    jc .registry_duplicate
+    xor eax, eax
+    ret
+
+.registry_duplicate:
+    mov eax, -2
+    ret
+
+kerynth_core_module_unregister:
+    cmp ecx, 63
+    ja .registry_invalid
+    lock btr qword [rel registered_mask], rcx
+    jnc .registry_missing
+    lock btr qword [rel module_mask], rcx
+    lea rdx, [rel module_keybinds]
+    mov dword [rdx+rcx*4], 0
+    xor eax, eax
+    ret
+
+.registry_missing:
+    mov eax, -2
+    ret
+
+.registry_invalid:
+    mov eax, -1
+    ret
+
+kerynth_core_module_is_registered:
+    cmp ecx, 63
+    ja .registry_not_registered
+    bt qword [rel registered_mask], rcx
+    setc al
+    movzx eax, al
+    ret
+
+.registry_not_registered:
+    xor eax, eax
+    ret
+
+kerynth_core_module_get_registered_mask:
+    mov rax, qword [rel registered_mask]
     ret
 
 kerynth_core_module_find_keybind:
@@ -150,6 +202,8 @@ kerynth_core_module_find_keybind:
     ret
 
 section .bss align=8
+registered_mask:
+    resq 1
 module_mask:
     resq 1
 module_keybinds:
