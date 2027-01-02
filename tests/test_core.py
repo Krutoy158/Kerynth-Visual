@@ -132,13 +132,21 @@ def test_native_registry(core: ctypes.CDLL) -> None:
     assert core.kerynth_core_module_is_registered(63) == 1
     assert core.kerynth_core_module_get_registered_mask() == (1 << 63) | 1
     assert core.kerynth_core_module_register(64) == -1
+    assert core.kerynth_core_module_set_enabled(0, 1) == 0
+    assert core.kerynth_core_module_set_keybind(0, 87) == 0
     assert core.kerynth_core_module_unregister(1) == -2
     assert core.kerynth_core_module_unregister(0) == 0
     assert core.kerynth_core_module_is_registered(0) == 0
+    enabled = ctypes.c_uint32()
+    assert core.kerynth_core_module_get_enabled(0, ctypes.byref(enabled)) == 0
+    assert enabled.value == 0
+    assert core.kerynth_core_module_get_keybind(0) == 0
     assert core.kerynth_core_module_get_registered_mask() == (1 << 63)
     assert core.kerynth_core_module_unregister(63) == 0
     assert core.kerynth_core_module_get_registered_mask() == 0
+    assert core.kerynth_core_module_set_keybind(7, 55) == 0
     core.kerynth_core_module_reset()
+    assert core.kerynth_core_module_get_keybind(7) == 0
 
 
 def test_event_queue(core: ctypes.CDLL) -> None:

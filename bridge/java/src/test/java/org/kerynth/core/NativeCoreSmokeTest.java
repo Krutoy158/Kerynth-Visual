@@ -87,13 +87,19 @@ public final class NativeCoreSmokeTest {
         require(NativeCore.moduleIsRegistered(63), "module 63 registered");
         require(NativeCore.moduleRegisteredMask() == Long.MIN_VALUE + 1L, "registered mask");
         require(NativeCore.moduleRegister(64) == -1, "reject invalid registration");
+        require(NativeCore.moduleSetEnabled(0, true) == 0, "enable module before unregister");
+        require(NativeCore.moduleSetKeybind(0, 87) == 0, "set keybind before unregister");
         require(NativeCore.moduleUnregister(1) == -2, "reject missing module");
         require(NativeCore.moduleUnregister(0) == 0, "unregister module zero");
         require(!NativeCore.moduleIsRegistered(0), "module zero unregistered");
+        require(!NativeCore.moduleIsEnabled(0), "unregister clears enabled state");
+        require(NativeCore.moduleGetKeybind(0) == NativeCore.KEY_UNBOUND, "unregister clears keybind");
         require(NativeCore.moduleRegisteredMask() == Long.MIN_VALUE, "remaining registered mask");
         require(NativeCore.moduleUnregister(63) == 0, "unregister module 63");
         require(NativeCore.moduleRegisteredMask() == 0L, "empty registry after unregister");
+        require(NativeCore.moduleSetKeybind(7, 55) == 0, "set keybind before reset");
         NativeCore.resetModules();
+        require(NativeCore.moduleGetKeybind(7) == NativeCore.KEY_UNBOUND, "reset clears keybind table");
     }
 
     private static void testEventQueue() throws InterruptedException {

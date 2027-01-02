@@ -111,7 +111,8 @@ kerynth_core_module_reset:
     xor r8d, r8d
     lea r9, [rel module_keybinds]
 .module_reset_keybind_loop:
-    mov dword [r9+r8*4], 0
+    xor r10d, r10d
+    xchg dword [r9+r8*4], r10d
     inc r8d
     cmp r8d, 64
     jb .module_reset_keybind_loop
@@ -165,7 +166,8 @@ kerynth_core_module_unregister:
     jnc .module_unregister_missing
     lock btr qword [rel module_mask], rcx
     lea rdx, [rel module_keybinds]
-    mov dword [rdx+rcx*4], 0
+    xor r8d, r8d
+    xchg dword [rdx+rcx*4], r8d
     xor eax, eax
     ret
 
