@@ -77,6 +77,25 @@ public final class NativeCoreSmokeTest {
         NativeCore.resetModules();
     }
 
+    private static void testNativeRegistry() {
+        NativeCore.resetModules();
+        require(NativeCore.moduleRegisteredMask() == 0L, "empty registry");
+        require(NativeCore.moduleRegister(0) == 0, "register module zero");
+        require(NativeCore.moduleRegister(63) == 0, "register module 63");
+        require(NativeCore.moduleRegister(0) == -2, "reject duplicate registration");
+        require(NativeCore.moduleIsRegistered(0), "module zero registered");
+        require(NativeCore.moduleIsRegistered(63), "module 63 registered");
+        require(NativeCore.moduleRegisteredMask() == Long.MIN_VALUE + 1L, "registered mask");
+        require(NativeCore.moduleRegister(64) == -1, "reject invalid registration");
+        require(NativeCore.moduleUnregister(1) == -2, "reject missing module");
+        require(NativeCore.moduleUnregister(0) == 0, "unregister module zero");
+        require(!NativeCore.moduleIsRegistered(0), "module zero unregistered");
+        require(NativeCore.moduleRegisteredMask() == Long.MIN_VALUE, "remaining registered mask");
+        require(NativeCore.moduleUnregister(63) == 0, "unregister module 63");
+        require(NativeCore.moduleRegisteredMask() == 0L, "empty registry after unregister");
+        NativeCore.resetModules();
+    }
+
     private static void testKeybinds() throws InterruptedException {
         for (int id = 0; id < NativeCore.MAX_MODULES; id++) {
             require(NativeCore.moduleSetKeybind(id, NativeCore.KEY_UNBOUND) == 0, "clear keybind");
@@ -115,6 +134,7 @@ public final class NativeCoreSmokeTest {
     public static void main(String[] args) throws InterruptedException {
         testArithmetic();
         testModuleMask();
+        testNativeRegistry();
         testKeybinds();
         System.out.println("Kerynth JNI bridge tests passed");
     }
