@@ -13,7 +13,7 @@ Kerynth is intended to be free software: no paid modules, subscriptions, telemet
 | Linux x86-64 System V native core | Implemented; native/JNI CI passes |
 | Windows x86-64 Microsoft ABI native core | Implemented; DLL build/export and Windows JVM JNI tests pass in CI |
 | Java-to-Assembly JNI bridges | Implemented for Linux and Windows x86-64 |
-| Module state and keybind storage | 64 atomic module slots and 64 logical keybind slots |
+| Module state and keybind storage | 64-slot native module registry, atomic enabled-state mask, and 64 logical keybind slots |
 | Fabric integration | Client entry point, diagnostic HUD, module lifecycle manager, and ClickGUI for Minecraft 1.21.11 |
 | Module settings | Enabled state and logical keybind persisted to config |
 | Native library packaging | Linux `.so` and Windows `.dll` staged into the Fabric JAR |
@@ -82,19 +82,19 @@ The current core exposes:
 - Unsigned 64-bit addition, subtraction, multiplication, and comparison.
 - Atomic enable/disable of 64 module slots.
 - Individual module-state reads and a complete 64-bit state snapshot.
-- Atomic reset of all module enabled states.
+- Atomic reset of all module enabled states and registration state.\n- Atomic module registration/unregistration, registration queries, and a 64-bit registered-module snapshot. Unregistering clears the module's enabled bit and keybind.
 - Atomic assignment of one 16-bit logical key code to each module slot.
 - Keybind lookup; if multiple modules share a key code, the lowest module ID is returned.
 
 Logical key codes are platform-neutral values supplied by an input adapter. Zero means unbound. The core does not map raw keyboard events or dispatch module actions itself.
 
-The native state and keybind tables are primitives, not a native module loader. Java's client-side module manager owns module instances and invokes lifecycle, tick, and HUD callbacks.
+The Assembly registry owns module IDs, registration state, enabled-state bits, and logical keybinds. It does not load arbitrary code. Java retains only Minecraft-facing module objects and invokes their lifecycle, tick, and HUD callbacks because those callbacks use Minecraft/Fabric JVM types.
 
 ## Client modules and configuration
 
 The Fabric client currently registers the Native Status HUD module. The module manager provides:
 
-- Module registration with unique IDs from 0 to 63.
+- Native-backed module registration with unique IDs from 0 to 63.
 - Initialization, enable, disable, tick, HUD-render, and shutdown callbacks.
 - Runtime enable/disable and toggle operations backed by the native state mask.
 - A 64-slot native keybind lookup table.
