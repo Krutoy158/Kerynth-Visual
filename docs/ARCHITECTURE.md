@@ -22,11 +22,11 @@ The Windows implementation targets x86-64 Microsoft ABI and PE32+ DLLs. The nati
 
 ## Shared core behavior
 
-Both native implementations expose the same ABI version, feature flags, unsigned 64-bit arithmetic, atomic 64-module enabled mask, and 64-entry logical keybind table. Module IDs are 0–63. Key code zero means unbound; key codes are opaque 16-bit values interpreted by platform input adapters. Duplicate bindings are permitted and lookup returns the lowest matching module ID.
+Both native implementations expose the same ABI version, feature flags, unsigned 64-bit arithmetic, atomic 64-module registration mask, atomic 64-module enabled mask, and 64-entry logical keybind table. Module IDs are 0–63. Key code zero means unbound; key codes are opaque 16-bit values interpreted by platform input adapters. Duplicate bindings are permitted and lookup returns the lowest matching module ID.
 
 The state mask uses atomic bit operations. Keybind writes use aligned 32-bit exchanges. Keybind search is a 64-entry linear scan and belongs on input events, not a per-frame hot loop.
 
-These structures are primitives, not a native module registry; they do not load or execute code. Java owns module instances and lifecycle callbacks.
+The Assembly registry owns module IDs, registration state, enabled-state bits, and logical keybinds. It does not load arbitrary code. Java retains module objects and invokes lifecycle, tick, and HUD callbacks because those callbacks consume Minecraft/Fabric JVM objects.
 
 ## JVM bridge
 
@@ -48,7 +48,7 @@ The client-side Java module contract is in `src/client/java/org/kerynth/fabric/m
 - HUD render.
 - Shutdown.
 
-The manager keeps module instances in Java and uses the native 64-bit mask for enabled state. The native keybind table stores logical key codes; Fabric key mappings supply the current key values. A module that throws during tick or HUD rendering is disabled and logged.
+The manager keeps only Minecraft-facing module instances in Java. Registration, enabled-state bits, and keybind storage/lookup are owned by the Assembly core. Fabric key mappings supply logical key values; Java dispatches callbacks to registered module objects. A module that throws during tick or HUD rendering is disabled and logged.
 
 Module settings are stored in `config/kerynth/modules.properties`. The file uses Java Properties and is saved through a temporary file followed by an atomic replace where the filesystem supports it. Enabled state is not overwritten during normal client shutdown, so user preferences survive restarts.
 
