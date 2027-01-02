@@ -60,7 +60,7 @@ for symbol in \
     Java_org_kerynth_core_NativeCore_inputIsDown \
     Java_org_kerynth_core_NativeCore_inputConsumePressed \
     Java_org_kerynth_core_NativeCore_inputConsumeReleased \
-    Java_org_kerynth_core_NativeCore_inputReset \
+    Java_org_kerynth_core_NativeCore_inputReset
 do
     if ! printf '%s\n' "$exports" | grep -Fxq "$symbol"; then
         printf 'Missing exported symbol: %s\n' "$symbol" >&2

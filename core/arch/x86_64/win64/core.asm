@@ -418,13 +418,16 @@ kerynth_core_input_consume_released:
 
 kerynth_core_input_reset:
     xor ecx, ecx
+    lea r8, [rel input_down]
+    lea r9, [rel input_pressed]
+    lea r10, [rel input_released]
 .input_reset_loop:
     xor eax, eax
-    xchg qword [rel input_down+rcx*8], rax
+    xchg qword [r8+rcx*8], rax
     xor eax, eax
-    xchg qword [rel input_pressed+rcx*8], rax
+    xchg qword [r9+rcx*8], rax
     xor eax, eax
-    xchg qword [rel input_released+rcx*8], rax
+    xchg qword [r10+rcx*8], rax
     inc ecx
     cmp ecx, 1024
     jb .input_reset_loop
