@@ -83,7 +83,7 @@ The current core exposes:
 - Unsigned 64-bit addition, subtraction, multiplication, and comparison.
 - Atomic enable/disable of 64 module slots.
 - Individual module-state reads and a complete 64-bit state snapshot.
-- Atomic reset of module enabled states, registration state, and all keybind slots.
+- Reset the enabled-state and registration masks and clear all 64 keybind slots.
 - Atomic module registration/unregistration, registration queries, and a 64-bit registered-module snapshot. Unregistering clears the module's enabled bit and keybind.
 - A bounded 256-entry native event queue with FIFO order, multi-thread-safe push/pop, and a dropped-event counter.
 - Atomic assignment of one 16-bit logical key code to each module slot.
