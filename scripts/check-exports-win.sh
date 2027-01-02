@@ -49,7 +49,7 @@ for symbol in \
     Java_org_kerynth_core_NativeCore_eventPoll \
     Java_org_kerynth_core_NativeCore_eventCount \
     Java_org_kerynth_core_NativeCore_eventDropped \
-    Java_org_kerynth_core_NativeCore_eventReset \
+    Java_org_kerynth_core_NativeCore_eventReset
 do
     if ! printf '%s\n' "$export_table" | grep -Fq "$symbol"; then
         printf 'Missing exported Windows symbol: %s\n' "$symbol" >&2
