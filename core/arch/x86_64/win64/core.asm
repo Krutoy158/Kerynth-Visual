@@ -26,7 +26,7 @@ kerynth_core_abi_version:
     ret
 
 kerynth_core_feature_flags:
-    mov eax, 0x00000007
+    mov eax, 0x0000000f
     ret
 
 kerynth_core_add_u64:
@@ -101,6 +101,7 @@ kerynth_core_module_get_enabled_mask:
 kerynth_core_module_reset:
     xor eax, eax
     xchg qword [rel module_mask], rax
+    xor eax, eax
     xchg qword [rel registered_mask], rax
     ret
 
