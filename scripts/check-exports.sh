@@ -18,6 +18,10 @@ for symbol in \
     kerynth_core_module_set_keybind \
     kerynth_core_module_get_keybind \
     kerynth_core_module_find_keybind \
+    kerynth_core_module_register \
+    kerynth_core_module_unregister \
+    kerynth_core_module_is_registered \
+    kerynth_core_module_get_registered_mask \
     Java_org_kerynth_core_NativeCore_abiVersion \
     Java_org_kerynth_core_NativeCore_featureFlags \
     Java_org_kerynth_core_NativeCore_addU64 \
@@ -30,7 +34,11 @@ for symbol in \
     Java_org_kerynth_core_NativeCore_resetModules \
     Java_org_kerynth_core_NativeCore_moduleSetKeybind \
     Java_org_kerynth_core_NativeCore_moduleGetKeybind \
-    Java_org_kerynth_core_NativeCore_moduleFindByKeybind
+    Java_org_kerynth_core_NativeCore_moduleFindByKeybind \
+    Java_org_kerynth_core_NativeCore_moduleRegister \
+    Java_org_kerynth_core_NativeCore_moduleUnregister \
+    Java_org_kerynth_core_NativeCore_moduleIsRegistered \
+    Java_org_kerynth_core_NativeCore_moduleRegisteredMask \
 do
     if ! printf '%s\n' "$exports" | grep -Fxq "$symbol"; then
         printf 'Missing exported symbol: %s\n' "$symbol" >&2
