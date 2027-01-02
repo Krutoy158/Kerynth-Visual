@@ -13,7 +13,7 @@ public final class NativeCoreSmokeTest {
 
     private static void testArithmetic() {
         require(NativeCore.abiVersion() == NativeCore.ABI_VERSION, "ABI version");
-        require(NativeCore.featureFlags() == 7, "feature flags");
+        require(NativeCore.featureFlags() == 15, "feature flags");
         require(NativeCore.addU64(2L, 3L) == 5L, "addition");
         require(NativeCore.addU64(-1L, 1L) == 0L, "addition wraparound");
         require(NativeCore.subU64(7L, 2L) == 5L, "subtraction");
