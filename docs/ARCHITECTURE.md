@@ -53,7 +53,7 @@ The client-side Java module contract is in `src/client/java/org/kerynth/fabric/m
 - HUD render.
 - Shutdown.
 
-The manager keeps only Minecraft-facing module instances in Java. Registration, enabled-state bits, and keybind storage/lookup are owned by the Assembly core. Fabric key mappings supply logical key values, update the Assembly input state, and post key-down records to the native queue; the module manager drains the queue on the client thread and dispatches callbacks to registered module objects. A module that throws during tick or HUD rendering is disabled and logged.
+The manager keeps only Minecraft-facing module instances in Java. Registration, enabled-state bits, and keybind storage/lookup are owned by the Assembly core. Fabric key mappings supply logical key values, update the Assembly input state on press/release transitions, and post both records to the native queue; the module manager drains the queue on the client thread and dispatches callbacks to registered module objects. A module that throws during tick or HUD rendering is disabled and logged.
 
 Module settings are stored in `config/kerynth/modules.properties`. The file uses Java Properties and is saved through a temporary file followed by an atomic replace where the filesystem supports it. Enabled state is not overwritten during normal client shutdown, so user preferences survive restarts.
 

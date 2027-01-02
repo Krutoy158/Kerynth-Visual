@@ -98,6 +98,13 @@ public final class KerynthClient implements ClientModInitializer {
         }
     }
 
+    private static void postNativeInputEvent(int type, int keycode, int value) {
+        int status = NativeCore.eventPush(type, keycode, value);
+        if (status != 0) {
+            LOGGER.warn("Native input event was rejected: status={}, dropped={}", status, NativeCore.eventDropped());
+        }
+    }
+
     private static void onClientTick(Minecraft client) {
         int keycode = InputConstants.getKey(toggleStatusHud.saveString()).getValue();
         if (keycode < 0 || keycode > NativeCore.MAX_KEYCODE) {
@@ -107,8 +114,9 @@ public final class KerynthClient implements ClientModInitializer {
             moduleManager.setKeybind(StatusHudModule.ID, keycode);
         }
         if (statusHudInputKeycode != keycode) {
-            if (statusHudInputKeycode != NativeCore.KEY_UNBOUND) {
-                NativeCore.inputKeyUp(statusHudInputKeycode);
+            if (statusHudInputKeycode != NativeCore.KEY_UNBOUND
+                    && NativeCore.inputKeyUp(statusHudInputKeycode) == 1) {
+                postNativeInputEvent(NativeCore.EVENT_KEY_UP, statusHudInputKeycode, 0);
             }
             statusHudInputKeycode = keycode;
         }
@@ -117,13 +125,12 @@ public final class KerynthClient implements ClientModInitializer {
             if (keycode == NativeCore.KEY_UNBOUND || NativeCore.inputKeyDown(keycode) != 1) {
                 continue;
             }
-            int status = NativeCore.eventPush(NativeCore.EVENT_KEY_DOWN, keycode, 1);
-            if (status != 0) {
-                LOGGER.warn("Native input event was rejected: status={}, dropped={}", status, NativeCore.eventDropped());
-            }
+            postNativeInputEvent(NativeCore.EVENT_KEY_DOWN, keycode, 1);
         }
-        if (keycode != NativeCore.KEY_UNBOUND && !toggleStatusHud.isDown()) {
-            NativeCore.inputKeyUp(keycode);
+        if (keycode != NativeCore.KEY_UNBOUND
+                && !toggleStatusHud.isDown()
+                && NativeCore.inputKeyUp(keycode) == 1) {
+            postNativeInputEvent(NativeCore.EVENT_KEY_UP, keycode, 0);
         }
 
         moduleManager.dispatchNativeEvents();
